@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rowdy FlightRadar FULL — satellite radar</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="full.css"></head><body><header class="full-nav"><div class="wrap"><a class="brand" href="index.html">✈️ Rowdy FlightRadar <span style="color:#ffd400">FULL</span></a><nav>
+<a href="index.html">Radar</a><a href="flights.html">Flights</a><a href="airports.html">Airports</a><a href="atc.html">ATC 🎧</a><a href="weather.html">Weather</a><a href="filters.html">Filters</a><a href="alerts.html">Alerts</a><a href="playback.html">Playback</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="../index.html">Classic site</a></nav></div></header>
+<div class="map-shell radar radar-full">
+<div id="map" aria-label="Full-screen satellite flight map"></div>
+<div class="top-search"><span>🔎</span><input data-search type="search" placeholder="Search flight, airline, airport, registration…" aria-label="Search flights">
+<button data-refresh title="Refresh">↻</button><button data-locate title="My location">◎</button></div>
+<div class="map-badge" data-map-badge>Map: loading…</div>
+<aside class="detail-drawer" data-flight-detail hidden></aside>
+<div class="bottom-bar"><button data-tool="settings">⚙️<span>Settings</span></button><button data-tool="weather">🌦️<span>Weather</span></button><button data-tool="filters">🎚️<span>Filters</span></button><button data-tool="alerts">🔔<span>Alerts</span></button><button data-tool="playback">⏯️<span>Playback</span></button></div>
+<div class="tool-panel" data-tool-panel hidden></div>
+</div>
+<main class="wrap">
+<section><p data-data-status><span class="pill demo">Loading flights…</span></p>
+<h2>Live flights</h2><div data-flight-list><p class="muted">Loading…</p></div></section>
+<section><div class="panel"><h2>🤖 Ask Rowdy AI</h2><div class="chat-log" data-chat-log>Flight assistant ready.</div>
+<form class="search" data-chat-form><input type="text" placeholder="Ask about flights…"><button class="btn" type="submit">Ask</button></form></div></section>
+<section><div class="grid">
+<div class="card"><h3>🎧 ATC</h3><p class="muted">Real-time tower audio links.</p><a class="btn" href="atc.html">Open ATC</a></div>
+<div class="card"><h3>🌦️ Weather</h3><p class="muted">Precipitation radar overlay.</p><a class="btn" href="weather.html">Weather</a></div>
+<div class="card"><h3>↩ Classic site</h3><p class="muted">The original FlightRadar page, unchanged.</p><a class="btn ghost" href="../index.html">Classic radar</a></div>
+</div></section></main>
+<footer class="site"><div class="wrap">✈️ Rowdy FlightRadar FULL by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot · <a href="../index.html">Classic site</a></div></footer>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="../assets/config.js"></script><script src="../assets/flights.js"></script>
+</body></html>
