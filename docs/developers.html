@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Developers — Rowdy FlightRadar</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<header class="site"><div class="wrap nav"><a class="logo" href="index.html"><span class="mark">✈️</span> Rowdy FlightRadar</a><nav><a href="index.html">Radar</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a></nav></div></header>
+<main class="wrap"><section class="hero"><p class="eyebrow">Developers</p><h1>Honest maps, real APIs.</h1></section>
+<section><h2>Map: Apple MapKit JS or labeled fallback</h2>
+<p>The UI is Apple Maps-style (floating panels, SF-like type, blue accent). The map itself is <strong>OpenStreetMap/CARTO via Leaflet</strong>, clearly labeled on the map, because no Apple MapKit JS token is configured. To enable real Apple Maps, set a token in docs/index.html:</p>
+<pre>window.ROWDY_MAPKIT_TOKEN = "your-mapkit-js-token";</pre>
+<p class="muted">Get a token from Apple Developer (MapKit JS). Never claim the fallback is Apple Maps.</p></section>
+<section><h2>Flights: live if available, demo if not</h2>
+<p>docs/assets/flights.js tries the free OpenSky Network states API (US bounding box, no key for basic use). If it fails or returns nothing, the site shows <strong>clearly labeled demo flights</strong> with a DEMO DATA pill. Live flights show a LIVE pill with the count.</p></section>
+<section><h2>AI chat via APIv2</h2>
+<pre>POST https://apiv2.areturns13.workers.dev/chat
+{"message": "Which flight is highest?", "history": []}</pre>
+<p>The current flight list is included as context, so Rowdy AI can answer about flights on screen.</p>
+<p><a class="btn" href="index.html">Open the radar →</a> <a class="btn ghost" href="https://github.com/Rowdy-AI-HQ/Rowdy-FlightRadar">GitHub</a></p></section></main>
+<footer class="site"><div class="wrap">✈️ Rowdy FlightRadar by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot</div></footer></body></html>
