@@ -103,7 +103,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request) });
     if (request.method !== "GET") return json(request, { error: "GET only" }, 405);
-    if (url.pathname === "/" || url.pathname === "/health") {
+    if (url.pathname === "/health" || (url.pathname === "/" && !url.searchParams.get("lat"))) {
       return json(request, {
         ok: true, service: "rowdy-adsb-proxy",
         usage: "/v2/lat/{lat}/lon/{lon}/dist/{nm}",
@@ -137,15 +137,15 @@ export default {
     }
     const m = url.pathname.match(/^\/v2\/lat\/(-?[0-9.]+)\/lon\/(-?[0-9.]+)\/dist\/(\d+)\/?$/) ||
       url.pathname.match(/^\/v2\/point\/(-?[0-9.]+)\/(-?[0-9.]+)\/(\d+)\/?$/);
-    if (!m) return json(request, { error: "not found", usage: "/v2/lat/{lat}/lon/{lon}/dist/{nm}" }, 404);
-    const lat = Math.max(-90, Math.min(90, Number(m[1])));
-    const lon = Math.max(-180, Math.min(180, Number(m[2])));
-    const dist = Math.max(1, Math.min(250, Number(m[3])));
+    const m2 = m || (url.searchParams.get("lat") ? [null, url.searchParams.get("lat"), url.searchParams.get("lon"), url.searchParams.get("dist") || "250"] : null); if (!m2) return json(request, { ok: false, live: false, count: 0, ac: [], error: "not found", usage: "/?lat={lat}&lon={lon}&dist={nm}" }, 404);
+    const lat = Math.max(-90, Math.min(90, Number(m2[1])));
+    const lon = Math.max(-180, Math.min(180, Number(m2[2])));
+    const dist = Math.max(1, Math.min(250, Number(m2[3])));
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return json(request, { error: "bad lat/lon" }, 400);
     try {
       return await cachedJson(request, ctx, "/v2/" + lat + "/" + lon + "/" + dist, 10, async () => {
         const r = await upstream(lat, lon, dist);
-        return { ac: r.ac, aircraft: r.ac, total: r.ac.length, source: r.source, via: "cloudflare-worker-proxy", tried: r.tried, now: Date.now() };
+        return { ok: r.ac.length > 0, live: r.ac.length > 0, count: r.ac.length, ac: r.ac, aircraft: r.ac, total: r.ac.length, source: r.source, via: "cloudflare-worker-proxy", tried: r.tried, now: Date.now() };
       });
     } catch (e) {
       return json(request, { error: "all ADS-B upstreams unavailable", detail: String(e.message || e), ac: [], total: 0 }, 502);
