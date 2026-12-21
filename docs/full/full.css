@@ -1,0 +1,16 @@
+/* Rowdy FlightRadar FULL site */
+.full-nav{background:rgba(10,14,22,.94);color:#fff;position:sticky;top:0;z-index:1000;backdrop-filter:blur(14px)}
+.full-nav .wrap{display:flex;align-items:center;gap:14px;padding:12px 20px;flex-wrap:wrap}
+.full-nav a{color:#dbe7ff;text-decoration:none;padding:7px 11px;border-radius:999px}
+.full-nav a:hover,.full-nav a.active{background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
+.full-nav .brand{font-weight:800;color:#fff;font-size:1.15rem}
+.full-nav nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px}
+.full-hero{background:linear-gradient(160deg,#0b1220,#12325e);color:#fff;padding:54px 0}
+.full-hero .lede{color:#c9d9f2}
+.radar-full{border-radius:0;border:0;box-shadow:none}
+.radar-full #map{height:calc(100vh - 150px);min-height:560px}
+.page-head{padding:44px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:20px 0}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}.kpi b{font-size:1.8rem;display:block}
+input,select,textarea{font:inherit}
+.field{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#f5f5f7;margin:6px 0 14px}
