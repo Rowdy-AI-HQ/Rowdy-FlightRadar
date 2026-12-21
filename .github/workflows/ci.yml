@@ -14,9 +14,14 @@ jobs:
       - name: Syntax check and site files
         run: |
           node --check docs/assets/flights.js
+          node --check docs/assets/atc.js
+          node --check docs/assets/config.js
           for f in docs/index.html docs/airports.html docs/about.html docs/developers.html docs/assets/style.css; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
+          grep -q "maplibregl" docs/assets/flights.js
+          grep -q "World_Imagery" docs/assets/flights.js
+          grep -q "adsb.lol" docs/assets/flights.js
           grep -q "opensky-network.org" docs/assets/flights.js
           grep -q "apiv2.areturns13.workers.dev" docs/assets/flights.js
-          grep -qi "not Apple Maps" docs/index.html docs/assets/flights.js
+          grep -q "liveatc.net" docs/assets/atc.js
