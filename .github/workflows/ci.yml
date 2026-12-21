@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check and site files
+        run: |
+          node --check docs/assets/flights.js
+          for f in docs/index.html docs/airports.html docs/about.html docs/developers.html docs/assets/style.css; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          grep -q "opensky-network.org" docs/assets/flights.js
+          grep -q "apiv2.areturns13.workers.dev" docs/assets/flights.js
+          grep -qi "not Apple Maps" docs/index.html docs/assets/flights.js
