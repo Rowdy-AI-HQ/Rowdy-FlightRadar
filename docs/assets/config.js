@@ -15,7 +15,7 @@
 // commit the .p8 private key; the JWT is short-lived and origin-restricted.
 window.ROWDY_CONFIG = {
   MAPKIT_TOKEN: "", // <-- Ji: paste MapKit JS JWT here
-  ADSB_PROXY: "https://rowdy-adsb-proxy.areturns13.workers.dev",
+  ADSB_PROXY: "https://rowdy-adsb.areturns13.workers.dev",
   REFRESH_MS: 10000, // live ADS-B refresh; planes glide between updates
   CENTER: { lat: 39.5, lon: -98.35 },
 };
