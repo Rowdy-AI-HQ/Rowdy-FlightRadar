@@ -1,66 +1,63 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rowdy FlightRadar — live flight tracker by Rowdy AI</title>
-<meta name="description" content="Original live flight tracker from Rowdy AI's travel/flight division. Apple Maps-style UI, honest map fallback, AI flight chat via APIv2.">
+<title>Rowdy FlightRadar — live flights + ATC audio by Rowdy AI</title>
+<meta name="description" content="Original live flight tracker and ATC audio links from Rowdy AI travel/flight division. Apple MapKit-ready, honest fallback, AI via APIv2.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="assets/style.css"></head><body>
 <header class="site"><div class="wrap nav">
 <a class="logo" href="index.html"><span class="mark">✈️</span> Rowdy FlightRadar</a>
-<nav><a href="index.html">Radar</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a><a href="https://rowdy-ai-hq.github.io/Palm-Claude/">Palm AI 🌴</a></nav>
+<nav><a href="index.html">Radar</a><a href="#atc">ATC Audio 🎧</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a><a href="https://rowdy-ai-hq.github.io/Palm-Claude/">Palm AI 🌴</a></nav>
 </div></header>
 <main class="wrap">
 <section class="hero">
 <p class="eyebrow">Rowdy AI · Travel / Flight Division</p>
 <h1>Every flight, Rowdy style.</h1>
-<p class="lede">An original flight tracker in the spirit of Flightradar24, with a clean Apple Maps-style interface — and an AI that can answer questions about the flights on screen, via APIv2.</p>
+<p class="lede">An original flight tracker in the spirit of Flightradar24, with a clean Apple Maps-style interface, real-time ADS-B when available, live ATC audio links, and an AI that answers flight questions via APIv2.</p>
 <p data-data-status><span class="pill demo">Loading flights…</span></p>
 </section>
 <div class="map-shell">
 <div id="map" aria-label="Flight map"></div>
-<div class="map-tools">
-<button data-refresh>↻ Refresh flights</button>
-<button data-locate>◎ My location</button>
-</div>
+<div class="map-tools"><button data-refresh>↻ Refresh flights</button><button data-locate>◎ My location</button></div>
 <div class="map-badge" data-map-badge>Map: loading…</div>
 </div>
 <div class="layout">
-<div class="panel">
-<h2>Flights</h2>
+<div class="panel"><h2>Flights</h2>
 <div class="search"><input data-search type="search" placeholder="Search callsign, city, aircraft…" aria-label="Search flights"></div>
-<div data-flight-list><p class="muted">Loading…</p></div>
-</div>
+<div data-flight-list><p class="muted">Loading…</p></div></div>
 <div>
-<div class="panel" data-flight-detail>
-<h3>Select a flight</h3>
-<p class="muted">Tap a plane on the map or a flight in the list to see altitude, speed, heading and route — then ask Rowdy AI about it.</p>
+<div class="panel" data-flight-detail><h3>Select a flight</h3><p class="muted">Tap a plane on the map or a flight in the list for altitude, speed, heading and route — then ask Rowdy AI about it.</p></div>
+<div class="panel" style="margin-top:18px"><h2>🤖 Ask Rowdy AI about flights</h2>
+<p class="muted">Powered by APIv2, with the current flight list as context.</p>
+<div class="chat-log" data-chat-log>Rowdy AI flight assistant ready.</div>
+<form class="search" data-chat-form><input type="text" placeholder="Ask about flights…" aria-label="Ask Rowdy AI about flights"><button class="btn" type="submit">Ask</button></form></div>
+</div></div>
+<section id="atc">
+<div class="panel">
+<p class="eyebrow">🎧 Real-time ATC audio</p>
+<h2>Listen to the tower.</h2>
+<p class="muted">Pick an airport, then press play. Audio is provided by <strong>LiveATC.net</strong> and opens on their site in a new tab — we link out rather than embed their streams, to respect their terms. Press pause/stop here to close the player tab.</p>
+<div class="search" style="align-items:center;flex-wrap:wrap">
+<label for="atc-airport"><strong>Airport</strong></label>
+<select id="atc-airport" data-atc-airport style="flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:#f5f5f7;min-width:220px"></select>
+<button class="btn" data-atc-play type="button">▶ Play ATC</button>
+<button class="btn ghost" data-atc-pause type="button" disabled>⏸ Pause / Stop</button>
 </div>
-<div class="panel" style="margin-top:18px">
-<h2>🤖 Ask Rowdy AI about flights</h2>
-<p class="muted">Powered by APIv2 (apiv2.areturns13.workers.dev/chat), with the current flight list as context. Try: “Which flight is highest?” or “Tips for flying DFW to ORD?”</p>
-<div class="chat-log" data-chat-log>Rowdy AI flight assistant ready. Ask about a flight, an airport, or your trip.</div>
-<form class="search" data-chat-form>
-<input type="text" placeholder="Ask about flights…" aria-label="Ask Rowdy AI about flights">
-<button class="btn" type="submit">Ask</button>
-</form>
+<p data-atc-status class="muted" style="margin-top:12px">Select an airport to see its LiveATC link.</p>
+<p><a data-atc-link href="https://www.liveatc.net/" target="_blank" rel="noopener">Open on LiveATC.net ↗</a>
+<span class="muted">(external site; audio plays there)</span></p>
 </div>
-</div>
-</div>
-<section>
-<h2>Why Rowdy has a flight division</h2>
+</section>
+<section><h2>Why Rowdy has a flight division</h2>
 <div class="grid">
-<div class="card"><h3>🧭 Travel + AI belong together</h3><p class="muted">Palm answers questions; FlightRadar shows the sky. Together they can explain delays, routes, airports and trips in plain language.</p></div>
-<div class="card"><h3>🔌 One brain: APIv2</h3><p class="muted">The same Rowdy APIv2 chat service powers Palm and FlightRadar's AI, so flight answers and general chat stay consistent.</p></div>
-<div class="card"><h3>🗺️ Honest maps</h3><p class="muted">Apple Maps-style design, clearly labeled OpenStreetMap fallback until a MapKit JS token is added — no fake Apple branding.</p></div>
+<div class="card"><h3>🧭 Travel + AI</h3><p class="muted">Palm answers questions; FlightRadar shows the sky and lets you hear the tower. Together they explain routes, airports and trips.</p></div>
+<div class="card"><h3>🔌 One brain: APIv2</h3><p class="muted">The same Rowdy APIv2 chat service powers Palm and FlightRadar's AI.</p></div>
+<div class="card"><h3>🗺️ Honest maps &amp; data</h3><p class="muted">Real Apple Maps via MapKit JS once Ji adds a token; until then a labeled OpenStreetMap fallback. Live ADS-B when available, labeled demo otherwise.</p></div>
 </div>
-<p class="muted">Rowdy FlightRadar is an original Rowdy AI project, not affiliated with Flightradar24 or Apple. Live data, when available, comes from the OpenSky Network; otherwise flights are clearly labeled demo data.</p>
+<p class="muted">Original Rowdy AI project, not affiliated with Flightradar24, Apple, or LiveATC.net. CEO Ji · Boss Wally · Manager Coding Bot.</p>
 </section>
 </main>
-<footer class="site"><div class="wrap">
-✈️ <strong>Rowdy FlightRadar</strong> by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot ·
-<a href="https://github.com/Rowdy-AI-HQ/Rowdy-FlightRadar">GitHub</a> ·
-<a href="https://rowdy-ai-hq.github.io/Palm-Claude/">Palm</a> ·
-<a href="https://github.com/Rowdy-AI-HQ/APIv2">APIv2</a>
-</div></footer>
+<footer class="site"><div class="wrap">✈️ <strong>Rowdy FlightRadar</strong> by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot · <a href="https://github.com/Rowdy-AI-HQ/Rowdy-FlightRadar">GitHub</a> · <a href="https://rowdy-ai-hq.github.io/Palm-Claude/">Palm</a> · <a href="https://github.com/Rowdy-AI-HQ/APIv2">APIv2</a></div></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>window.ROWDY_MAPKIT_TOKEN = ""; // Add Apple MapKit JS token here to enable real Apple Maps.</script>
+<script src="assets/config.js"></script>
 <script src="assets/flights.js"></script>
+<script src="assets/atc.js"></script>
 </body></html>
