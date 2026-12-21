@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Filters — Rowdy FlightRadar FULL</title><link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="full.css"></head><body><header class="full-nav"><div class="wrap"><a class="brand" href="index.html">✈️ Rowdy FlightRadar FULL</a><nav><a href="index.html">Radar</a><a href="flights.html">Flights</a><a href="airports.html">Airports</a><a href="atc.html">ATC</a><a href="weather.html">Weather</a><a href="filters.html">Filters</a><a href="alerts.html">Alerts</a><a href="playback.html">Playback</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="../index.html">Classic</a></nav></div></header><main class="wrap"><section class="page-head"><p class="eyebrow">🎚️ Filters</p><h1>See only what matters.</h1>
+<div class="panel"><label>Minimum altitude<select id="minAlt" class="field"><option value="0">All flights</option><option value="10000">Above 10,000 ft</option><option value="25000">Above 25,000 ft</option><option value="35000">Above 35,000 ft</option></select></label>
+<label>Search preset<input id="preset" class="field" placeholder="e.g. AAL, DFW, B737"></label>
+<button class="btn" id="save">Save filters</button> <a class="btn ghost" href="index.html">Open radar</a>
+<p class="muted" id="msg">Filters also live in the radar bottom bar (Filters). Top search filters by callsign, registration, aircraft, airport.</p></div></section></main>
+<footer class="site"><div class="wrap">✈️ Rowdy FlightRadar FULL · <a href="../index.html">Classic site</a></div></footer>
+<script>
+var m=document.getElementById("minAlt"),p=document.getElementById("preset");
+m.value=localStorage.getItem("rowdy-min-alt")||"0";p.value=localStorage.getItem("rowdy-search-preset")||"";
+document.getElementById("save").onclick=function(){localStorage.setItem("rowdy-min-alt",m.value);localStorage.setItem("rowdy-search-preset",p.value);document.getElementById("msg").textContent="Saved. Open the radar and use Filters/search.";};
+</script></body></html>
