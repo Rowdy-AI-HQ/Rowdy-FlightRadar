@@ -1,14 +1,14 @@
 // Rowdy FlightRadar - original flight tracker by Rowdy AI.
-// APPLE MAPS: real MapKit JS when Ji adds a token in assets/config.js
-// (MAPKIT_TOKEN). Without a token: honest Apple Maps-style OpenStreetMap
-// fallback, labeled "not Apple Maps" on the map. Never fake Apple.
+// MAP: real MapLibre GL map with real OpenStreetMap tiles (light style).
+// Optional later: real Apple Maps via MapKit JS if Ji adds a token in
+// assets/config.js. No fake Apple branding either way.
 // PLANES: original SVG airplane icon rotated by heading; click for details.
-// DATA: real-time ADS-B from free feeds (adsb.lol, then OpenSky Network),
-// refreshed every REFRESH_MS; if both fail, clearly labeled demo data.
-// AI: Rowdy APIv2 POST /chat {message, history} with flight context.
+// DATA: real-time ADS-B (adsb.lol, then OpenSky Network), refreshed every
+// REFRESH_MS; if both fail, clearly labeled demo data.
+// AI: Rowdy APIv2 POST /chat {message, history}. ATC: see assets/atc.js.
 (function () {
   var CFG = window.ROWDY_CONFIG || {};
-  var TOKEN = CFG.MAPKIT_TOKEN || window.ROWDY_MAPKIT_TOKEN || "";
+  var TOKEN = CFG.MAPKIT_TOKEN || "";
   var REFRESH_MS = CFG.REFRESH_MS || 20000;
   var APIV2 = "https://apiv2.areturns13.workers.dev";
   var DEMO = [
@@ -26,14 +26,25 @@
   var searchEl = document.querySelector("[data-search]");
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); }
   var PLANE_SVG = '<svg width="34" height="34" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 4 L58 34 L92 62 L92 72 L58 60 L58 82 L70 92 L70 98 L50 94 L30 98 L30 92 L42 82 L42 60 L8 72 L8 62 L42 34 Z" fill="#f5a800" stroke="#7a5200" stroke-width="3" stroke-linejoin="round"/></svg>';
-  function initLeaflet(badge) {
-    if (badge) badge.innerHTML = "Map: <strong>Apple Maps-style OpenStreetMap fallback</strong> (not Apple Maps). Ji: add a MapKit JS token in assets/config.js for real Apple Maps.";
-    if (!window.L || !document.getElementById("map")) return;
-    map = L.map("map", { zoomControl: false }).setView([39.5, -98.35], 4);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors", maxZoom: 18
-    }).addTo(map);
+  function initMapLibre(badge) {
+    if (badge) badge.innerHTML = "Map: <strong>real OpenStreetMap tiles via MapLibre</strong> (light style). Optional Apple MapKit later with Ji's token.";
+    if (!window.maplibregl || !document.getElementById("map")) return;
+    map = new maplibregl.Map({
+      container: "map",
+      center: [-98.35, 39.5],
+      zoom: 3.6,
+      style: {
+        version: 8,
+        sources: { osm: { type: "raster",
+          tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+          tileSize: 256, attribution: "&copy; OpenStreetMap contributors" } },
+        layers: [{ id: "osm", type: "raster", source: "osm",
+          paint: { "raster-saturation": -0.35, "raster-brightness-min": 0.08 } }]
+      }
+    });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+    map.on("load", render);
   }
   function initMapKit(badge) {
     var script = document.createElement("script");
@@ -42,26 +53,18 @@
     script.onload = function () {
       try {
         mapkit.init({ authorizationCallback: function (done) { done(TOKEN); } });
-        mkMap = new mapkit.Map("map", {
-          center: new mapkit.Coordinate(39.5, -98.35),
-          cameraDistance: 4500000, showsCompass: mapkit.FeatureVisibility.Visible,
-          showsZoomControl: true, showsMapTypeControl: true
-        });
+        mkMap = new mapkit.Map("map", { center: new mapkit.Coordinate(39.5, -98.35),
+          cameraDistance: 4500000, showsZoomControl: true, showsMapTypeControl: true });
         if (badge) badge.textContent = "Map: Apple Maps via MapKit JS";
         render();
-      } catch (e) { initLeaflet(badge); }
+      } catch (e) { initMapLibre(badge); }
     };
-    script.onerror = function () { initLeaflet(badge); };
+    script.onerror = function () { initMapLibre(badge); };
     document.head.appendChild(script);
   }
   function initMap() {
     var badge = document.querySelector("[data-map-badge]");
-    if (TOKEN) initMapKit(badge); else initLeaflet(badge);
-  }
-  function planeIcon(heading) {
-    return L.divIcon({ className: "plane-wrap",
-      html: '<div class="plane-icon" style="transform:rotate(' + Math.round(heading || 0) + 'deg)">' + PLANE_SVG + "</div>",
-      iconSize: [34, 34], iconAnchor: [17, 17] });
+    if (TOKEN) initMapKit(badge); else initMapLibre(badge);
   }
   function renderMapKit(shown) {
     if (!mkMap || !window.mapkit) return;
@@ -71,15 +74,34 @@
         var el = document.createElement("div");
         el.className = "mk-plane";
         el.style.transform = "rotate(" + Math.round(f.heading || 0) + "deg)";
-        el.innerHTML = PLANE_SVG;
-        el.title = f.callsign;
+        el.innerHTML = PLANE_SVG; el.title = f.callsign;
         el.addEventListener("click", function () { select(f.id, false); });
         return el;
-      }, { title: f.callsign, subtitle: Math.round(f.altFt || 0).toLocaleString() + " ft · " + Math.round(f.speedKt || 0) + " kt" });
+      }, { title: f.callsign });
       ann.addEventListener("select", function () { select(f.id, false); });
       return ann;
     });
     mkMap.addAnnotations(mkAnnotations);
+  }
+  function renderMapLibre(shown) {
+    if (!map || !window.maplibregl) return;
+    Object.keys(markers).forEach(function (k) { markers[k].remove(); });
+    markers = {};
+    shown.forEach(function (f) {
+      if (f.lat == null || f.lon == null) return;
+      var el = document.createElement("div");
+      el.className = "plane-icon";
+      el.style.transform = "rotate(" + Math.round(f.heading || 0) + "deg)";
+      el.innerHTML = PLANE_SVG;
+      el.title = f.callsign;
+      el.addEventListener("click", function () { select(f.id, false); });
+      var popup = new maplibregl.Popup({ offset: 20 }).setHTML(
+        "<b>✈️ " + esc(f.callsign) + "</b><br>" + esc(f.from || "") + " → " + esc(f.to || "") +
+        "<br>" + Math.round(f.altFt || 0).toLocaleString() + " ft · " + Math.round(f.speedKt || 0) +
+        " kt · heading " + Math.round(f.heading || 0) + "°");
+      markers[f.id] = new maplibregl.Marker({ element: el })
+        .setLngLat([f.lon, f.lat]).setPopup(popup).addTo(map);
+    });
   }
   function render() {
     var q = (searchEl && searchEl.value || "").trim().toLowerCase();
@@ -95,18 +117,8 @@
     if (listEl) listEl.querySelectorAll("[data-flight]").forEach(function (b) {
       b.addEventListener("click", function () { select(b.getAttribute("data-flight"), true); });
     });
+    renderMapLibre(shown);
     renderMapKit(shown);
-    if (map && window.L) {
-      Object.keys(markers).forEach(function (k) { map.removeLayer(markers[k]); });
-      markers = {};
-      shown.forEach(function (f) {
-        if (f.lat == null || f.lon == null) return;
-        var m = L.marker([f.lat, f.lon], { icon: planeIcon(f.heading || 0), title: f.callsign }).addTo(map);
-        m.bindPopup("<b>✈️ " + esc(f.callsign) + "</b><br>" + esc(f.from || "") + " → " + esc(f.to || "") + "<br>" + Math.round(f.altFt || 0).toLocaleString() + " ft · " + Math.round(f.speedKt || 0) + " kt · heading " + Math.round(f.heading || 0) + "°");
-        m.on("click", function () { select(f.id, false); });
-        markers[f.id] = m;
-      });
-    }
   }
   function select(id, pan) {
     var f = flights.find(function (x) { return x.id === id; });
@@ -122,10 +134,10 @@
       '<p><button class="btn" data-ask-flight>Ask Rowdy AI about this flight</button></p>';
     var ask = detailEl.querySelector("[data-ask-flight]");
     if (ask) ask.addEventListener("click", function () {
-      askAI("Tell me about flight " + f.callsign + " from " + (f.from || "?") + " to " + (f.to || "?") + ", currently at " + Math.round(f.altFt || 0) + " ft doing " + Math.round(f.speedKt || 0) + " kt. Any travel tips?");
+      askAI("Tell me about flight " + f.callsign + " at " + Math.round(f.altFt || 0) + " ft doing " + Math.round(f.speedKt || 0) + " kt. Any travel tips?");
     });
     if (pan && f.lat != null) {
-      if (map) { map.setView([f.lat, f.lon], 6); if (markers[id]) markers[id].openPopup(); }
+      if (map) { map.flyTo({ center: [f.lon, f.lat], zoom: 6 }); if (markers[id]) markers[id].togglePopup(); }
       if (mkMap && window.mapkit) mkMap.setCenterAnimated(new mapkit.Coordinate(f.lat, f.lon));
     }
   }
@@ -163,14 +175,14 @@
   function askAI(question) {
     if (!chatLog) return;
     chatLog.textContent = "You: " + question + "\n\nRowdy AI is thinking…";
-    var context = flights.slice(0, 8).map(function (f) { return f.callsign + " " + (f.from || "") + "->" + (f.to || "") + " " + Math.round(f.altFt || 0) + "ft"; }).join("; ");
+    var context = flights.slice(0, 8).map(function (f) { return f.callsign + " " + Math.round(f.altFt || 0) + "ft"; }).join("; ");
     fetch(APIV2 + "/chat", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: "You are Rowdy AI's flight assistant (travel/flight division; CEO Ji, Boss Wally, Manager Coding Bot). Current " + source + " flights: " + context + ".\n\nUser: " + question, history: [] })
+      body: JSON.stringify({ message: "You are Rowdy AI's flight assistant (CEO Ji, Boss Wally, Manager Coding Bot). Current " + source + " flights: " + context + ".\n\nUser: " + question, history: [] })
     }).then(function (r) { return r.json(); }).then(function (d) {
       chatLog.textContent = "You: " + question + "\n\nRowdy AI: " + (d.reply || "No reply.");
     }).catch(function () {
-      chatLog.textContent = "You: " + question + "\n\nRowdy AI: APIv2 is unreachable right now. The map and flight list still work.";
+      chatLog.textContent = "You: " + question + "\n\nRowdy AI: APIv2 is unreachable right now.";
     });
   }
   if (chatForm) chatForm.addEventListener("submit", function (e) {
@@ -185,7 +197,7 @@
   if (locate) locate.addEventListener("click", function () {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(function (p) {
-      if (map) map.setView([p.coords.latitude, p.coords.longitude], 7);
+      if (map) map.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 7 });
       if (mkMap && window.mapkit) mkMap.setCenterAnimated(new mapkit.Coordinate(p.coords.latitude, p.coords.longitude));
     });
   });
