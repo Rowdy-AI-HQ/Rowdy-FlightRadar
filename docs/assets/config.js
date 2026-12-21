@@ -45,3 +45,16 @@ window.ROWDY_MAPKIT_TOKEN = window.ROWDY_CONFIG.MAPKIT_TOKEN;
     });
   };
 })();
+
+// Second live fallback: airplanes.live (same ac[] shape).
+(function () {
+  var prevFetch = window.fetch;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : input.url;
+    var m = url && url.match(/api\.adsb\.lol\/v2\/lat\/([\-0-9.]+)\/lon\/([\-0-9.]+)\/dist\/(\d+)/);
+    if (!m) return prevFetch(input, init);
+    return prevFetch(input, init).catch(function () {
+      return fetch("https://api.airplanes.live/v2/point/" + m[1] + "/" + m[2] + "/" + m[3], init);
+    });
+  };
+})();
