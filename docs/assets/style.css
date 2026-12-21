@@ -1,0 +1,36 @@
+:root{--blue:#007aff;--ink:#1c1c1e;--muted:#6e6e73;--line:#e5e5ea;--panel:rgba(255,255,255,.92);--bg:#f5f5f7;--green:#34c759;--orange:#ff9500;--radius:20px}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.12;margin:.2em 0 .5em}h1{font-size:clamp(2rem,4.5vw,3.2rem)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.site{position:sticky;top:0;z-index:1000;background:rgba(251,251,253,.82);backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:16px;padding:12px 0;flex-wrap:wrap}
+.logo{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:700;font-size:1.25rem}
+.logo .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(145deg,#5ac8fa,var(--blue));display:grid;place-items:center;color:#fff}
+.nav nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.nav nav a{color:var(--muted);padding:7px 12px;border-radius:999px}.nav nav a:hover,.nav nav a.active{background:#eef4ff;color:var(--ink);text-decoration:none}
+.btn{display:inline-block;background:var(--blue);color:#fff!important;border:0;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink)!important;border:1px solid var(--line)}
+.hero{padding:48px 0 22px;text-align:center}.lede{color:var(--muted);font-size:1.2rem;max-width:760px;margin:0 auto 22px}
+.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
+.map-shell{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.12);background:#e8f0e9}
+#map{height:620px;width:100%;z-index:0}
+.map-badge{position:absolute;left:14px;bottom:14px;z-index:600;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:.82rem;max-width:430px}
+.map-tools{position:absolute;right:14px;top:14px;z-index:600;display:flex;flex-direction:column;gap:8px}
+.map-tools button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px;cursor:pointer;font:inherit;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.layout{display:grid;grid-template-columns:380px 1fr;gap:18px;margin:20px 0;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.search{display:flex;gap:8px}.search input{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:#f5f5f7}
+.flight{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:12px 4px;cursor:pointer;font:inherit}
+.flight:hover{background:#f5f9ff}.flight b{font-size:1.02rem}.muted{color:var(--muted);font-size:.9rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.pill.live{background:#e5f8ec;color:#137333}.pill.demo{background:#fff3e0;color:#9a5b00}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:24px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+section{padding:30px 0}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{padding:12px 15px;text-align:left;border-bottom:1px solid var(--line)}th{background:#f5f5f7}
+pre{background:#1c1c1e;color:#f5f5f7;padding:18px;border-radius:16px;overflow:auto}
+.chat-log{min-height:120px;max-height:280px;overflow:auto;background:#f5f5f7;border-radius:14px;padding:14px;margin:12px 0;white-space:pre-wrap}
+.plane-icon{font-size:22px;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+footer.site{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);margin-top:36px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}#map{height:480px}.nav nav{margin-left:0}}
