@@ -21,3 +21,27 @@ window.ROWDY_CONFIG = {
   CENTER: { lat: 39.5, lon: -98.35 },
 };
 window.ROWDY_MAPKIT_TOKEN = window.ROWDY_CONFIG.MAPKIT_TOKEN;
+
+// Real-time ADS-B source: adsb.fi open data (free, CORS-enabled) is the
+// primary live feed. flights.js requests the adsb.lol shape; this adapter
+// routes those requests to adsb.fi and normalizes aircraft[] -> ac[].
+(function () {
+  var origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : input.url;
+    var m = url && url.match(/api\.adsb\.lol\/v2\/lat\/([\-0-9.]+)\/lon\/([\-0-9.]+)\/dist\/(\d+)/);
+    if (!m) return origFetch(input, init);
+    var fi = "https://opendata.adsb.fi/api/v2/lat/" + m[1] + "/lon/" + m[2] + "/dist/" + m[3];
+    return origFetch(fi, init).then(function (r) {
+      if (!r.ok) return r;
+      return r.clone().json().then(function (d) {
+        var ac = (d.aircraft || []).map(function (a) {
+          a.t = a.desc || a.t; return a;
+        });
+        return new Response(JSON.stringify({ ac: ac, now: d.now }), {
+          status: 200, headers: { "content-type": "application/json" }
+        });
+      }).catch(function () { return r; });
+    });
+  };
+})();
