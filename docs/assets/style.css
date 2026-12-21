@@ -34,3 +34,10 @@ pre{background:#1c1c1e;color:#f5f5f7;padding:18px;border-radius:16px;overflow:au
 .plane-icon{font-size:22px;text-shadow:0 1px 4px rgba(0,0,0,.35)}
 footer.site{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);margin-top:36px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}#map{height:480px}.nav nav{margin-left:0}}
+
+/* Apple Maps-style fallback: soften OSM tiles toward Apple light map look */
+.leaflet-tile{filter:saturate(.72) brightness(1.06) contrast(.94)}
+.plane-wrap{background:transparent;border:0}
+.plane-icon{width:34px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));cursor:pointer;transition:transform .6s linear}
+.plane-icon svg{display:block}
+.mk-plane{width:34px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));cursor:pointer}
