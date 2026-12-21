@@ -63,3 +63,16 @@ footer.site{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mut
 .plane-icon{width:30px;height:30px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 .maplibregl-ctrl-bottom-right{bottom:84px}
 @media(max-width:760px){.radar #map{height:620px}.bottom-bar button{padding:7px 9px}.detail-drawer{top:auto;bottom:96px;right:4%}}
+
+/* Live planes: yellow icon rotated by heading + callsign label, smooth movement */
+.plane-icon{width:auto;height:auto;display:flex;align-items:center;gap:2px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));will-change:transform}
+.plane-rot{display:block;width:26px;height:26px;flex:none;transition:transform .8s linear}
+.plane-rot svg{display:block}
+.plane-label{font:700 10px/1.2 -apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;background:rgba(10,14,20,.55);padding:1px 4px;border-radius:4px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+#map.labels-off .plane-label{display:none}
+.plane-icon.selected .plane-label{background:#ffd400;color:#111;text-shadow:none}
+.plane-icon.selected .plane-rot{filter:drop-shadow(0 0 6px #ffd400)}
+.airport-icon{display:flex;align-items:center;gap:3px;cursor:pointer;opacity:.92}
+.airport-dot{width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid #1c6dd9;flex:none}
+.airport-code{font:700 10px/1.2 -apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.6)}
+.mk-plane .plane-rot{width:26px;height:26px}
