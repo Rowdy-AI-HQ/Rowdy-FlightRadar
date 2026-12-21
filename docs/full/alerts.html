@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alerts — Rowdy FlightRadar FULL</title><link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="full.css"></head><body><header class="full-nav"><div class="wrap"><a class="brand" href="index.html">✈️ Rowdy FlightRadar FULL</a><nav><a href="index.html">Radar</a><a href="flights.html">Flights</a><a href="airports.html">Airports</a><a href="atc.html">ATC</a><a href="weather.html">Weather</a><a href="filters.html">Filters</a><a href="alerts.html">Alerts</a><a href="playback.html">Playback</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="../index.html">Classic</a></nav></div></header><main class="wrap"><section class="page-head"><p class="eyebrow">🔔 Alerts</p><h1>Emergency squawks.</h1>
+<div class="panel"><p class="muted">Checking live ADS-B near the central US for squawk 7500 (hijack), 7600 (radio failure), 7700 (emergency). For real emergencies use official sources.</p>
+<div id="alerts">Checking…</div><p><button class="btn" id="again">Check again</button> <a class="btn ghost" href="index.html">Radar</a></p></div></section></main>
+<footer class="site"><div class="wrap">✈️ Rowdy FlightRadar FULL · <a href="../index.html">Classic site</a></div></footer>
+<script>
+function check(){
+ var el=document.getElementById("alerts"); el.textContent="Checking live ADS-B…";
+ fetch("https://api.adsb.lol/v2/lat/39.5/lon/-98.35/dist/250").then(function(r){return r.json();}).then(function(d){
+  var a=(d.ac||[]).filter(function(x){return ["7500","7600","7700"].includes(String(x.squawk));});
+  el.innerHTML=a.length?a.map(function(x){return "<p>⚠️ <b>"+(x.flight||x.hex)+"</b> squawk "+x.squawk+" at "+(x.alt_baro||"?")+" ft</p>";}).join("")
+   :"<p>✅ No emergency squawks in current live data ("+((d.ac||[]).length)+" aircraft checked).</p>";
+ }).catch(function(){el.textContent="Live feed unavailable right now — no alerts shown rather than invented.";});
+}
+document.getElementById("again").onclick=check; check();
+</script></body></html>
