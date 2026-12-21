@@ -194,9 +194,9 @@
     // else direct. Silent if ADSBdb has nothing for this flight.
     var key=f.callsign+"|"+f.id;
     if(enrichCache[key]) return Promise.resolve(enrichCache[key]);
-    var routeUrl=PROXY?PROXY+"/route/"+encodeURIComponent(f.callsign)
+    var routeUrl=false?PROXY+"/route/"+encodeURIComponent(f.callsign)
                       :"https://api.adsbdb.com/v0/callsign/"+encodeURIComponent(f.callsign);
-    var acUrl=PROXY?PROXY+"/aircraft/"+encodeURIComponent(f.id)
+    var acUrl=false?PROXY+"/aircraft/"+encodeURIComponent(f.id)
                    :"https://api.adsbdb.com/v0/aircraft/"+encodeURIComponent(f.id);
     return Promise.allSettled([fetchJson(routeUrl),fetchJson(acUrl)]).then(function(res){
       var out={route:null,aircraft:null};
@@ -326,7 +326,7 @@
     loading=true;
     var attempts=[];
     if(PROXY) attempts.push(function(){return loadFrom(function(c){
-      return PROXY+"/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"Cloudflare proxy");});
+      return PROXY+"/?lat="+c[0]+"&lon="+c[1]+"&dist=250";},"Cloudflare proxy");});
     attempts.push(function(){return loadFrom(function(c){
       return "https://opendata.adsb.fi/api/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"adsb.fi direct");});
     attempts.push(function(){return loadFrom(function(c){
