@@ -41,3 +41,25 @@ footer.site{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mut
 .plane-icon{width:34px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));cursor:pointer;transition:transform .6s linear}
 .plane-icon svg{display:block}
 .mk-plane{width:34px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));cursor:pointer}
+
+/* Satellite radar UI: top search, bottom tools, detail drawer */
+.radar #map{height:720px}
+.top-search{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:700;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);border-radius:999px;padding:8px 10px 8px 16px;box-shadow:0 10px 34px rgba(0,0,0,.28);width:min(620px,92%)}
+.top-search input{flex:1;border:0;outline:0;font:inherit;background:transparent;min-width:0}
+.top-search button{border:0;background:#eef2f7;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:16px;flex:none}
+.bottom-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;z-index:700;display:flex;gap:4px;background:rgba(20,24,32,.88);backdrop-filter:blur(14px);border-radius:20px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.bottom-bar button{background:transparent;color:#fff;border:0;border-radius:14px;padding:8px 14px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:18px}
+.bottom-bar button span{font-size:.72rem}.bottom-bar button:hover{background:rgba(255,255,255,.14)}
+.tool-panel{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;z-index:700;background:rgba(255,255,255,.97);border-radius:20px;padding:18px 22px;box-shadow:0 16px 44px rgba(0,0,0,.32);width:min(520px,92%)}
+.detail-drawer{position:absolute;top:76px;right:14px;z-index:720;width:min(380px,92%);max-height:calc(100% - 180px);overflow:auto;background:rgba(255,255,255,.97);border-radius:22px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.drawer-close{float:right;border:0;background:#eef2f7;border-radius:50%;width:32px;height:32px;cursor:pointer}
+.drawer-head{display:flex;gap:14px;align-items:center}.drawer-head h3{margin:0;font-size:1.5rem}
+.drawer-plane svg{width:44px;height:44px}
+.route{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;gap:10px;margin:18px 0;text-align:center}
+.route div{display:flex;flex-direction:column}.route b{font-size:1.6rem}.route span{color:var(--muted);font-size:.82rem}
+.route-line{position:relative;height:4px;background:#e5e5ea;border-radius:99px;display:block!important}
+.route-line span{position:absolute;left:0;top:0;height:4px;background:#f5a800;border-radius:99px}
+.map-badge{bottom:96px}
+.plane-icon{width:30px;height:30px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.maplibregl-ctrl-bottom-right{bottom:84px}
+@media(max-width:760px){.radar #map{height:620px}.bottom-bar button{padding:7px 9px}.detail-drawer{top:auto;bottom:96px;right:4%}}
