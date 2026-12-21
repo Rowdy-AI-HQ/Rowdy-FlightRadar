@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weather — Rowdy FlightRadar FULL</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"><link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="full.css"></head><body><header class="full-nav"><div class="wrap"><a class="brand" href="index.html">✈️ Rowdy FlightRadar <span style="color:#ffd400">FULL</span></a><nav><a href="index.html">Radar</a><a href="flights.html">Flights</a><a href="airports.html">Airports</a><a href="atc.html">ATC 🎧</a><a href="weather.html">Weather</a><a href="filters.html">Filters</a><a href="alerts.html">Alerts</a><a href="playback.html">Playback</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="../index.html">Classic site</a></nav></div></header><main class="wrap"><section class="page-head"><p class="eyebrow">🌦️ Weather</p><h1>Precipitation radar.</h1>
+<p class="muted">Satellite base (Esri) with RainViewer precipitation overlay. For flight decisions use official aviation weather.</p>
+<div class="map-shell radar"><div id="map" style="height:620px"></div><div class="map-badge">Weather radar: RainViewer · Satellite: Esri</div></div>
+<p style="margin-top:16px"><a class="btn" href="index.html">Back to radar</a> <a class="btn ghost" href="https://www.weather.gov/" target="_blank" rel="noopener">NWS ↗</a></p>
+</section></main><footer class="site"><div class="wrap">✈️ Rowdy FlightRadar FULL · <a href="../index.html">Classic site</a></div></footer>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+var map=new maplibregl.Map({container:"map",center:[-98.35,39.5],zoom:3.8,style:{version:8,sources:{
+sat:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Esri, Maxar"},
+labels:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Esri"}},
+layers:[{id:"sat",type:"raster",source:"sat"},{id:"labels",type:"raster",source:"labels"}]}});
+map.addControl(new maplibregl.NavigationControl(),"bottom-right");
+map.on("load",function(){
+ fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){return r.json();}).then(function(d){
+  var f=(d.radar&&d.radar.past)||[]; if(!f.length)return;
+  map.addSource("radar",{type:"raster",tiles:["https://tilecache.rainviewer.com"+f[f.length-1].path+"/256/{z}/{x}/{y}/2/1_1.png"],tileSize:256,attribution:"RainViewer"});
+  map.addLayer({id:"radar",type:"raster",source:"radar",paint:{"raster-opacity":0.6}});
+ }).catch(function(){});
+});
+</script></body></html>
