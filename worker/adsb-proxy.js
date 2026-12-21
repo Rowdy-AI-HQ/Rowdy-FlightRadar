@@ -91,7 +91,7 @@ async function cachedJson(request, ctx, cachePath, ttl, producer) {
   }
   const payload = JSON.stringify(await producer());
   ctx.waitUntil(cache.put(key, new Response(payload, {
-    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + ttl },
+    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + ttl, ...cors(request) },
   })));
   return new Response(payload, {
     status: 200,
