@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rowdy FlightRadar Classic — live satellite flight tracker + ATC</title>
+<meta name="description" content="Classic Rowdy FlightRadar page: satellite map, yellow airplanes, live ADS-B via Cloudflare proxy, ATC audio links, AI via APIv2.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<header class="site"><div class="wrap nav">
+<a class="logo" href="index.html"><span class="mark">✈️</span> Rowdy FlightRadar</a>
+<nav><a href="index.html">Radar</a><a href="full/">FULL</a><a class="active" href="classic.html">Classic</a><a href="#atc">ATC Audio 🎧</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a></nav>
+</div></header>
+<main class="wrap">
+<section class="hero" style="padding:28px 0 14px">
+<p class="eyebrow">Rowdy AI · Travel / Flight Division · CEO Ji · Boss Wally · Manager Coding Bot</p>
+<h1>Every flight, Rowdy style.</h1>
+<p data-data-status><span class="pill demo">Loading flights…</span></p>
+</section>
+<div class="map-shell radar">
+<div id="map" aria-label="Satellite flight map"></div>
+<div class="top-search"><span>🔎</span><input data-search type="search" placeholder="Search flight, airline, airport, registration…" aria-label="Search flights">
+<button data-refresh title="Refresh">↻</button><button data-locate title="My location">◎</button></div>
+<div class="map-badge" data-map-badge>Map: loading…</div>
+<aside class="detail-drawer" data-flight-detail hidden></aside>
+<div class="bottom-bar" role="toolbar" aria-label="Radar tools">
+<button data-tool="settings">⚙️<span>Settings</span></button>
+<button data-tool="weather">🌦️<span>Weather</span></button>
+<button data-tool="filters">🎚️<span>Filters</span></button>
+<button data-tool="alerts">🔔<span>Alerts</span></button>
+<button data-tool="playback">⏯️<span>Playback</span></button>
+<button data-tool="atc">🎧<span>ATC</span></button>
+</div>
+<div class="tool-panel" data-tool-panel hidden></div>
+</div>
+<div class="layout">
+<div class="panel"><h2>Flights near you</h2><div data-flight-list><p class="muted">Loading…</p></div></div>
+<div>
+<div class="panel"><h2>🤖 Ask Rowdy AI about flights</h2>
+<p class="muted">Powered by APIv2, with the current flight list as context.</p>
+<div class="chat-log" data-chat-log>Rowdy AI flight assistant ready.</div>
+<form class="search" data-chat-form><input type="text" placeholder="Ask about flights…" aria-label="Ask Rowdy AI about flights"><button class="btn" type="submit">Ask</button></form></div>
+<section id="atc" style="padding:18px 0 0"><div class="panel">
+<p class="eyebrow">🎧 Real-time ATC audio</p><h2>Listen to the tower.</h2>
+<p class="muted">Pick an airport, press play. Audio by <strong>LiveATC.net</strong> opens on their site (link-out, not embedded, to respect their terms). Pause/Stop closes it.</p>
+<div class="search" style="align-items:center;flex-wrap:wrap">
+<select data-atc-airport aria-label="ATC airport" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:#f5f5f7;min-width:200px"></select>
+<button class="btn" data-atc-play type="button">▶ Play ATC</button>
+<button class="btn ghost" data-atc-pause type="button" disabled>⏸ Pause / Stop</button></div>
+<p data-atc-status class="muted" style="margin-top:12px">Select an airport.</p>
+<p><a data-atc-link href="https://www.liveatc.net/" target="_blank" rel="noopener">Open on LiveATC.net ↗</a></p>
+</div></section>
+</div></div>
+<section><h2>Why Rowdy has a flight division</h2>
+<div class="grid">
+<div class="card"><h3>🧭 Travel + AI</h3><p class="muted">Palm answers; FlightRadar shows the sky and lets you hear the tower.</p></div>
+<div class="card"><h3>🛰️ Real satellite map</h3><p class="muted">Real MapLibre map with satellite imagery and labels; optional Apple MapKit later with Ji's token. No fake Apple.</p></div>
+<div class="card"><h3>🔌 One brain, APIv2</h3><p class="muted">Live ADS-B arrives through the Rowdy Cloudflare Worker proxy; AI chat runs on APIv2.</p></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">✈️ Rowdy FlightRadar Classic by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot · <a href="index.html">Full-screen radar</a> · <a href="full/">FULL</a></div></footer>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/flights.js"></script>
+<script src="assets/atc.js"></script>
+</body></html>
