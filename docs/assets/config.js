@@ -1,12 +1,14 @@
 // Rowdy FlightRadar configuration.
 //
-// Live ADS-B: the public feeds (adsb.fi / adsb.lol) do not send CORS
-// headers that let this GitHub Pages site read them in the browser, which
-// left the radar on labeled demo data. ADS-B now goes through the Rowdy
-// Cloudflare Worker proxy in /worker/adsb-proxy.js, which fetches the
-// feeds server-side, normalizes aircraft[] -> ac[], adds CORS headers,
-// and edge-caches each area for 10 seconds. flights.js falls back to the
-// direct feeds, then OpenSky, then labeled demo data if the proxy is down.
+// Sources used, with failover:
+//   Live ADS-B: Cloudflare Worker proxy (/worker/adsb-proxy.js) trying
+//     adsb.fi -> adsb.lol -> airplanes.live -> OpenSky server-side, then
+//     the same feeds direct from the browser, then labeled demo data.
+//     The public feeds block browser CORS, which is why the proxy exists.
+//   Map: MapLibre + Esri World Imagery satellite photo tiles + labels.
+//   Weather radar: RainViewer. ATC audio: LiveATC.net (link-out).
+//   Routes + aircraft photos: ADSBdb (via the proxy when available).
+//   AI chat: APIv2 worker.
 //
 // APPLE MAPS (MapKit JS): paste a MapKit JS JWT as MAPKIT_TOKEN to switch
 // from the Esri satellite MapLibre map to Apple Maps satellite. Never
@@ -14,7 +16,7 @@
 window.ROWDY_CONFIG = {
   MAPKIT_TOKEN: "", // <-- Ji: paste MapKit JS JWT here
   ADSB_PROXY: "https://rowdy-adsb-proxy.areturns13.workers.dev",
-  REFRESH_MS: 15000, // real-time ADS-B refresh interval
+  REFRESH_MS: 10000, // live ADS-B refresh; planes glide between updates
   CENTER: { lat: 39.5, lon: -98.35 },
 };
 window.ROWDY_MAPKIT_TOKEN = window.ROWDY_CONFIG.MAPKIT_TOKEN;
