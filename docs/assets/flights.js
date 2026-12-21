@@ -1,17 +1,19 @@
 // Rowdy FlightRadar - original design/branding by Rowdy AI.
 // Full-screen satellite photo map (Esri World Imagery + labels via
 // MapLibre; optional Apple MapKit with Ji token). Many yellow airplane
-// icons rotated by heading with callsign labels. Live ADS-B comes
-// through the Rowdy Cloudflare Worker proxy (worker/adsb-proxy.js)
-// because the public feeds block browser CORS; fallbacks are the direct
-// adsb.fi / adsb.lol feeds, then OpenSky, then labeled demo data.
-// Top search, bottom Settings/Weather/Filters/Alerts/Playback/ATC,
-// click-plane flight detail with trail, AI chat via APIv2.
+// icons rotated by heading with callsign labels, moving smoothly in
+// real time: between ADS-B updates each plane is dead-reckoned from its
+// last position by ground speed + heading (250ms animation tick).
+// Live ADS-B failover: Cloudflare Worker proxy (adsb.fi -> adsb.lol ->
+// airplanes.live -> OpenSky server-side), then direct adsb.fi, adsb.lol,
+// airplanes.live, OpenSky, then labeled demo data. Flight detail is
+// enriched with ADSBdb route + aircraft photo when available.
+// Weather: RainViewer. ATC: LiveATC link-out. AI chat via APIv2.
 (function () {
   var CFG = window.ROWDY_CONFIG || {};
   var TOKEN = CFG.MAPKIT_TOKEN || "";
   var PROXY = (CFG.ADSB_PROXY || "").replace(/\/$/, "");
-  var REFRESH_MS = CFG.REFRESH_MS || 15000;
+  var REFRESH_MS = CFG.REFRESH_MS || 10000;
   var APIV2 = "https://apiv2.areturns13.workers.dev";
   var MAX_PLANES = 1200;
   var AIRPORTS = { DFW:[32.9,-97.04], ORD:[41.97,-87.91], ATL:[33.64,-84.43], LAX:[33.94,-118.41],
@@ -35,6 +37,7 @@
   var flights=[], source="demo", sourceName="", map=null, mkMap=null, markers={}, mkAnnotations=[];
   var playing=true, timer=null, mapStyle="satellite", minAlt=0, weatherOn=false, selectedId=null;
   var trails={}, atcWindow=null, loading=false;
+  var flightById={}, lastUpdateMs=0, animTimer=null, enrichCache={};
   var listEl=document.querySelector("[data-flight-list]"), detailEl=document.querySelector("[data-flight-detail]");
   var statusEl=document.querySelector("[data-data-status]"), searchEl=document.querySelector("[data-search]");
   var toolPanel=document.querySelector("[data-tool-panel]");
@@ -96,6 +99,30 @@
     });
     return out;
   }
+  // Smooth real-time movement: dead-reckon from last ADS-B position by
+  // ground speed (knots) + heading. Capped so a stalled feed cannot
+  // drift planes far from their last reported position.
+  function projected(f, now){
+    if(!lastUpdateMs || !f.speedKt) return [f.lon, f.lat];
+    var dt=Math.min((now-lastUpdateMs)/1000, Math.max(REFRESH_MS/1000,10)+10);
+    if(dt<=0) return [f.lon, f.lat];
+    var distNm=f.speedKt*dt/3600;
+    var rad=(f.heading||0)*Math.PI/180;
+    var lat=f.lat+distNm*Math.cos(rad)/60;
+    var lon=f.lon+distNm*Math.sin(rad)/(60*Math.max(0.2,Math.cos(f.lat*Math.PI/180)));
+    return [lon, lat];
+  }
+  function animatePlanes(){
+    if(!map||!playing||!lastUpdateMs) return;
+    var now=Date.now(), bounds=null;
+    try{ bounds=map.getBounds(); }catch(e){}
+    Object.keys(markers).forEach(function(id){
+      var f=flightById[id];
+      if(!f) return;
+      if(bounds && !bounds.contains([f.lon,f.lat])) return;
+      markers[id].setLngLat(projected(f,now));
+    });
+  }
   function planeElement(f){
     var el=document.createElement("div"); el.className="plane-icon"; el.title=f.callsign;
     el.innerHTML='<span class="plane-rot">'+PLANE+'</span><span class="plane-label">'+esc(f.callsign)+"</span>";
@@ -120,8 +147,8 @@
     var all=filtered();
     var shown=all.slice(0,MAX_PLANES);
     if(statusEl) statusEl.innerHTML=source==="live"
-      ? '<span class="pill live">● LIVE ADS-B</span> '+esc(sourceName)+" · <strong>"+flights.length.toLocaleString()+" planes</strong> · updated "+new Date().toLocaleTimeString()+(playing?" · refresh "+Math.round(REFRESH_MS/1000)+"s":" · ⏸ paused")
-      : '<span class="pill demo">● DEMO DATA</span> Live ADS-B unavailable · '+flights.length+" demo flights (labeled)";
+      ? '<span class="pill live">● LIVE ADS-B</span> '+esc(sourceName)+" · <strong>"+flights.length.toLocaleString()+" planes</strong> · updated "+new Date(lastUpdateMs||Date.now()).toLocaleTimeString()+(playing?" · refresh "+Math.round(REFRESH_MS/1000)+"s · smooth movement":" · ⏸ paused")
+      : '<span class="pill demo">● DEMO DATA</span> Live ADS-B unavailable · '+flights.length+" demo flights (labeled) · smooth movement";
     if(listEl) listEl.innerHTML=(all.length>shown.length?'<p class="muted">Showing '+shown.length.toLocaleString()+" of "+all.length.toLocaleString()+" matching planes — search to narrow.</p>":"")+
       shown.slice(0,80).map(function(f){
       return '<button class="flight" data-flight="'+esc(f.id)+'"><span><b>✈️ '+esc(f.callsign)+'</b><br><span class="muted">'+esc(f.aircraft||"")+" "+esc(f.reg||"")+'</span></span><span class="muted">'+Math.round(f.altFt||0).toLocaleString()+" ft<br>"+Math.round(f.speedKt||0)+" kt</span></button>";
@@ -130,17 +157,16 @@
       b.addEventListener("click",function(){select(b.getAttribute("data-flight"),true);});
     });
     if(map&&window.maplibregl){
-      var keep={};
+      var keep={}, now=Date.now();
       shown.forEach(function(f){
         if(f.lat==null||f.lon==null) return;
         keep[f.id]=true;
         var mk=markers[f.id];
         if(!mk){
-          var el=planeElement(f);
-          mk=new maplibregl.Marker({element:el}).setLngLat([f.lon,f.lat]).addTo(map);
+          mk=new maplibregl.Marker({element:planeElement(f)}).setLngLat(projected(f,now)).addTo(map);
           markers[f.id]=mk;
         } else {
-          mk.setLngLat([f.lon,f.lat]);
+          mk.setLngLat(projected(f,now));
         }
         updatePlaneElement(mk.getElement(),f);
       });
@@ -163,20 +189,45 @@
       mkMap.addAnnotations(mkAnnotations);
     }
   }
+  function enrich(f){
+    // ADSBdb route + aircraft photo, via the Worker proxy when available,
+    // else direct. Silent if ADSBdb has nothing for this flight.
+    var key=f.callsign+"|"+f.id;
+    if(enrichCache[key]) return Promise.resolve(enrichCache[key]);
+    var routeUrl=PROXY?PROXY+"/route/"+encodeURIComponent(f.callsign)
+                      :"https://api.adsbdb.com/v0/callsign/"+encodeURIComponent(f.callsign);
+    var acUrl=PROXY?PROXY+"/aircraft/"+encodeURIComponent(f.id)
+                   :"https://api.adsbdb.com/v0/aircraft/"+encodeURIComponent(f.id);
+    return Promise.allSettled([fetchJson(routeUrl),fetchJson(acUrl)]).then(function(res){
+      var out={route:null,aircraft:null};
+      if(res[0].status==="fulfilled"){
+        var d=res[0].value;
+        out.route=d.flightroute||(d.response&&d.response.flightroute)||null;
+      }
+      if(res[1].status==="fulfilled"){
+        var d2=res[1].value;
+        out.aircraft=d2.aircraft||(d2.response&&d2.response.aircraft)||null;
+      }
+      enrichCache[key]=out;
+      return out;
+    });
+  }
   function select(id,pan){
     var f=flights.find(function(x){return x.id===id;}); if(!f||!detailEl) return;
     selectedId=id;
     var prog=(typeof f.progress==="number")?f.progress:null;
+    var pos=projected(f,Date.now());
     detailEl.hidden=false;
     detailEl.innerHTML='<button class="drawer-close" data-close aria-label="Close">✕</button>'+
-      '<div class="drawer-head"><span class="drawer-plane">'+PLANE+'</span><div><h3>'+esc(f.callsign)+'</h3><div class="muted">'+esc(f.aircraft||"Aircraft unknown")+" · "+esc(f.reg||"Registration unknown")+"</div></div></div>"+
-      '<div class="route"><div><b>'+esc((f.from||"???").split(" ")[0])+'</b><span>'+esc(f.from||"Origin unknown")+'</span><span>'+esc(f.dep||"Departure time n/a")+'</span></div>'+
+      '<div class="drawer-head"><span class="drawer-plane">'+PLANE+'</span><div><h3>'+esc(f.callsign)+'</h3><div class="muted" data-detail-sub>'+esc(f.aircraft||"Aircraft unknown")+" · "+esc(f.reg||"Registration unknown")+"</div></div></div>"+
+      '<div data-detail-photo></div>'+
+      '<div class="route" data-detail-route><div><b>'+esc((f.from||"???").split(" ")[0])+'</b><span>'+esc(f.from||"Origin unknown")+'</span><span>'+esc(f.dep||"Departure time n/a")+'</span></div>'+
       '<div class="route-line"><span style="width:'+(prog==null?50:prog)+'%"></span>✈️</div>'+
       '<div><b>'+esc((f.to||"???").split(" ")[0])+'</b><span>'+esc(f.to||"Destination unknown")+'</span><span>'+esc(f.arr||"Arrival time n/a")+"</span></div></div>"+
-      (prog==null?'<p class="muted">Route/progress is not in the live ADS-B feed — showing live position, altitude and speed only, not invented.</p>':'<p class="muted">Progress '+prog+"% (demo route)</p>")+
+      '<p class="muted" data-detail-note>'+(prog==null?"Looking up route in ADSBdb… live position below is real ADS-B.":"Progress "+prog+"% (demo route)")+"</p>"+
       '<table><tr><td>Altitude</td><td>'+Math.round(f.altFt||0).toLocaleString()+" ft</td><td>Speed</td><td>"+Math.round(f.speedKt||0)+" kt</td></tr>"+
       "<tr><td>Heading</td><td>"+Math.round(f.heading||0)+"°</td><td>Vertical</td><td>"+(f.vRate==null?"—":Math.round(f.vRate)+" ft/min")+"</td></tr>"+
-      "<tr><td>Position</td><td>"+Number(f.lat).toFixed(3)+", "+Number(f.lon).toFixed(3)+"</td><td>Squawk</td><td>"+esc(f.squawk||"—")+"</td></tr>"+
+      "<tr><td>Position</td><td>"+pos[1].toFixed(3)+", "+pos[0].toFixed(3)+"</td><td>Squawk</td><td>"+esc(f.squawk||"—")+"</td></tr>"+
       "<tr><td>Hex</td><td>"+esc(f.id)+"</td><td>Data</td><td>"+(source==="live"?"Live ADS-B ("+esc(sourceName)+")":"Demo (labeled)")+"</td></tr></table>"+
       '<p><button class="btn" data-ask-flight>Ask Rowdy AI</button> <button class="btn ghost" data-open-atc>🎧 ATC audio</button></p>';
     detailEl.querySelector("[data-close]").addEventListener("click",function(){detailEl.hidden=true;selectedId=null;render();});
@@ -185,10 +236,34 @@
       askAI("Tell me about flight "+f.callsign+" ("+(f.aircraft||"")+" "+(f.reg||"")+") at "+Math.round(f.altFt||0)+" ft, "+Math.round(f.speedKt||0)+" kt. Travel tips?");
     });
     if(pan&&f.lat!=null){
-      if(map) map.flyTo({center:[f.lon,f.lat],zoom:Math.max(map.getZoom(),6)});
+      if(map) map.flyTo({center:pos,zoom:Math.max(map.getZoom(),6)});
       if(mkMap&&window.mapkit) mkMap.setCenterAnimated(new mapkit.Coordinate(f.lat,f.lon));
     }
     render();
+    if(source==="live") enrich(f).then(function(info){
+      if(selectedId!==id||!detailEl||detailEl.hidden) return;
+      var note=detailEl.querySelector("[data-detail-note]");
+      var routeEl=detailEl.querySelector("[data-detail-route]");
+      var photoEl=detailEl.querySelector("[data-detail-photo]");
+      var subEl=detailEl.querySelector("[data-detail-sub]");
+      if(info.aircraft){
+        var a=info.aircraft;
+        if(subEl) subEl.textContent=(a.type||f.aircraft||"Aircraft")+" · "+(a.registration||f.reg||"")+(a.registered_owner?" · "+a.registered_owner:"");
+        var photo=a.url_photo_thumbnail||a.url_photo;
+        if(photoEl&&photo) photoEl.innerHTML='<img src="'+esc(photo)+'" alt="Photo of '+esc(a.registration||f.callsign)+'" style="width:100%;border-radius:14px;margin:10px 0" loading="lazy"><p class="muted" style="margin:2px 0 8px">Photo via ADSBdb</p>';
+      }
+      if(info.route&&info.route.origin&&info.route.destination){
+        var o=info.route.origin, d=info.route.destination;
+        f.from=(o.iata_code||o.icao_code||"")+" "+(o.municipality||o.name||"");
+        f.to=(d.iata_code||d.icao_code||"")+" "+(d.municipality||d.name||"");
+        if(routeEl) routeEl.innerHTML='<div><b>'+esc(o.iata_code||o.icao_code||"???")+'</b><span>'+esc(o.municipality||o.name||"")+'</span><span>'+esc(o.name||"")+'</span></div>'+
+          '<div class="route-line"><span style="width:50%"></span>✈️</div>'+
+          '<div><b>'+esc(d.iata_code||d.icao_code||"???")+'</b><span>'+esc(d.municipality||d.name||"")+'</span><span>'+esc(d.name||"")+"</span></div>";
+        if(note) note.textContent="Route via ADSBdb"+(info.route.airline?" · "+info.route.airline.name:"")+". Live position is real ADS-B, moving smoothly between updates.";
+      } else if(note){
+        note.textContent="No ADSBdb route for this callsign — showing live ADS-B position only, not invented.";
+      }
+    }).catch(function(){});
   }
   function parseAdsb(d){
     return ((d&&(d.ac||d.aircraft))||[]).filter(function(a){return a.lat!=null&&a.lon!=null&&a.alt_baro!=="ground";}).map(function(a){
@@ -214,10 +289,8 @@
     },function(e){ if(to)clearTimeout(to); throw e; });
   }
   var CENTERS=[[39.5,-98.35],[35,-90],[40,-75],[37,-120],[33,-84],[30,-95]];
-  function loadFrom(base,label){
-    return Promise.allSettled(CENTERS.map(function(c){
-      return fetchJson(base+"/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250");
-    })).then(function(results){
+  function loadFrom(urlFor,label){
+    return Promise.allSettled(CENTERS.map(function(c){ return fetchJson(urlFor(c)); })).then(function(results){
       var byId={}, upstream="";
       results.forEach(function(r){
         if(r.status==="fulfilled"){
@@ -241,13 +314,25 @@
       }
     });
   }
+  function adopt(res){
+    flights=res.flights; source="live"; sourceName=res.name;
+    lastUpdateMs=Date.now(); flightById={};
+    flights.forEach(function(f){flightById[f.id]=f;});
+    rememberTrails(); render();
+    if(selectedId&&detailEl&&!detailEl.hidden&&flightById[selectedId]) select(selectedId,false);
+  }
   function load(){
     if(loading) return;
     loading=true;
     var attempts=[];
-    if(PROXY) attempts.push(function(){return loadFrom(PROXY,"Cloudflare proxy");});
-    attempts.push(function(){return loadFrom("https://opendata.adsb.fi/api","adsb.fi direct");});
-    attempts.push(function(){return loadFrom("https://api.adsb.lol","adsb.lol direct");});
+    if(PROXY) attempts.push(function(){return loadFrom(function(c){
+      return PROXY+"/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"Cloudflare proxy");});
+    attempts.push(function(){return loadFrom(function(c){
+      return "https://opendata.adsb.fi/api/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"adsb.fi direct");});
+    attempts.push(function(){return loadFrom(function(c){
+      return "https://api.adsb.lol/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"adsb.lol direct");});
+    attempts.push(function(){return loadFrom(function(c){
+      return "https://api.airplanes.live/v2/point/"+c[0]+"/"+c[1]+"/250";},"airplanes.live direct");});
     attempts.push(function(){
       return fetchJson("https://opensky-network.org/api/states/all?lamin=24&lomin=-125&lamax=50&lomax=-66")
         .then(function(d){
@@ -258,15 +343,13 @@
     });
     var chain=Promise.reject(new Error("start"));
     attempts.forEach(function(fn){ chain=chain.catch(fn); });
-    chain.then(function(res){
-      flights=res.flights; source="live"; sourceName=res.name;
-      rememberTrails(); render();
-      if(selectedId&&detailEl&&!detailEl.hidden){
-        var still=flights.some(function(f){return f.id===selectedId;});
-        if(still) select(selectedId,false);
+    chain.then(adopt).catch(function(){
+      if(source!=="live"){
+        flights=DEMO.slice(); source="demo"; sourceName="";
+        lastUpdateMs=Date.now(); flightById={};
+        flights.forEach(function(f){flightById[f.id]=f;});
+        render();
       }
-    }).catch(function(){
-      if(source!=="live"){ flights=DEMO.slice(); source="demo"; sourceName=""; render(); }
     }).then(function(){ loading=false; });
   }
   function setPlaying(on){
@@ -291,14 +374,14 @@
     if(!toolPanel) return;
     if(toolPanel.dataset.open===name){toolPanel.hidden=true;toolPanel.dataset.open="";return;}
     toolPanel.dataset.open=name; toolPanel.hidden=false;
-    if(name==="settings") toolPanel.innerHTML="<h3>⚙️ Settings</h3><p>Map style:</p><p><button class=btn data-mapstyle=satellite>🛰️ Satellite photo</button> <button class='btn ghost' data-mapstyle=light>🗺️ Light streets</button></p><p class=muted>Real MapLibre map. Live ADS-B via Cloudflare Worker proxy. Apple MapKit optional later with Ji token (config.js).</p>";
+    if(name==="settings") toolPanel.innerHTML="<h3>⚙️ Settings</h3><p>Map style:</p><p><button class=btn data-mapstyle=satellite>🛰️ Satellite photo</button> <button class='btn ghost' data-mapstyle=light>🗺️ Light streets</button></p><p class=muted>MapLibre + Esri satellite. Live ADS-B failover: Cloudflare proxy (adsb.fi, adsb.lol, airplanes.live, OpenSky), then direct feeds. Routes/photos: ADSBdb.</p>";
     if(name==="weather") toolPanel.innerHTML="<h3>🌦️ Weather</h3><p><button class=btn data-weather>"+(weatherOn?"Hide":"Show")+" precipitation radar</button></p><p class=muted>Radar tiles: RainViewer. Always check official weather before flying.</p>";
     if(name==="filters") toolPanel.innerHTML="<h3>🎚️ Filters</h3><label>Minimum altitude <select data-min-alt><option value=0>All flights</option><option value=10000>Above 10,000 ft</option><option value=25000>Above 25,000 ft</option><option value=35000>Above 35,000 ft</option></select></label><p class=muted>Use top search for callsign, aircraft type, or registration. Press Enter to fly to the first match.</p>";
     if(name==="alerts"){
       var alerts=flights.filter(function(f){return ["7500","7600","7700"].includes(String(f.squawk));});
       toolPanel.innerHTML="<h3>🔔 Alerts</h3>"+(alerts.length?alerts.map(function(f){return "<p>⚠️ "+esc(f.callsign)+" squawk "+esc(f.squawk)+"</p>";}).join(""):"<p>No emergency squawks (7500/7600/7700) in current "+source+" data ("+flights.length.toLocaleString()+" planes).</p>")+"<p class=muted>For real emergencies, official sources only.</p>";
     }
-    if(name==="playback") toolPanel.innerHTML="<h3>⏯️ Playback</h3><p><button class=btn data-playback>"+(playing?"⏸ Pause live refresh":"▶ Resume live")+"</button> <button class='btn ghost' data-refresh2>↻ Refresh now</button></p><p class=muted>Live ADS-B refreshes every "+Math.round(REFRESH_MS/1000)+"s through the Cloudflare proxy. Historical playback needs a history feed — not faked.</p>";
+    if(name==="playback") toolPanel.innerHTML="<h3>⏯️ Playback</h3><p><button class=btn data-playback>"+(playing?"⏸ Pause live refresh":"▶ Resume live")+"</button> <button class='btn ghost' data-refresh2>↻ Refresh now</button></p><p class=muted>Live ADS-B refreshes every "+Math.round(REFRESH_MS/1000)+"s; planes move smoothly between updates by speed + heading. Historical playback needs a history feed — not faked.</p>";
     if(name==="atc"){
       toolPanel.innerHTML="<h3>🎧 ATC audio</h3><p class=muted>Pick an airport, press play. Audio by <strong>LiveATC.net</strong> opens on their site (link-out, not embedded, to respect their terms).</p>"+
         '<p><select data-atc-select aria-label="ATC airport" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:#f5f5f7">'+
@@ -370,5 +453,14 @@
   });
   var badge=document.querySelector("[data-map-badge]");
   if(TOKEN)initMapKit(badge);else initMapLibre(badge);
+  window.ROWDY_RADAR={
+    get count(){return flights.length;},
+    get source(){return source;},
+    get sourceName(){return sourceName;},
+    get lastUpdateMs(){return lastUpdateMs;},
+    get refreshMs(){return REFRESH_MS;},
+    positions:function(){var now=Date.now();return flights.slice(0,25).map(function(f){var p=projected(f,now);return{callsign:f.callsign,lat:p[1],lon:p[0],speedKt:f.speedKt,heading:f.heading};});}
+  };
+  animTimer=setInterval(animatePlanes,250);
   load(); setPlaying(true);
 })();
