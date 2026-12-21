@@ -1,55 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rowdy FlightRadar — live satellite flight tracker + ATC</title>
-<meta name="description" content="Rowdy AI original live flight tracker: satellite MapLibre map, yellow airplane icons, real-time ADS-B, ATC audio links, AI via APIv2.">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rowdy FlightRadar — live satellite flight tracker</title>
+<meta name="description" content="Rowdy AI original live flight tracker: full-screen satellite photo map, many yellow airplanes moving in real time, live ADS-B via Cloudflare proxy, search, flight detail, ATC audio, AI via APIv2.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="assets/style.css"></head><body>
-<header class="site"><div class="wrap nav">
-<a class="logo" href="index.html"><span class="mark">✈️</span> Rowdy FlightRadar</a>
-<nav><a href="index.html">Radar</a><a href="#atc">ATC Audio 🎧</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a></nav>
-</div></header>
-<main class="wrap">
-<section class="hero" style="padding:28px 0 14px">
-<p class="eyebrow">Rowdy AI · Travel / Flight Division · CEO Ji · Boss Wally · Manager Coding Bot</p>
-<h1>Every flight, Rowdy style.</h1>
-<p data-data-status><span class="pill demo">Loading flights…</span></p>
-</section>
-<div class="map-shell radar">
-<div id="map" aria-label="Satellite flight map"></div>
-<div class="top-search">
-<span>🔎</span><input data-search type="search" placeholder="Search flight, airline, airport, registration…" aria-label="Search flights">
-<button data-refresh title="Refresh">↻</button><button data-locate title="My location">◎</button>
-</div>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+html,body{height:100%;overflow:hidden;background:#0b1220}
+.home-radar{position:fixed;inset:0;border:0;border-radius:0;box-shadow:none}
+.home-radar #map{position:absolute;inset:0;height:100%!important;width:100%}
+.brand-chip{position:absolute;top:14px;left:14px;z-index:730;display:flex;align-items:center;gap:10px;background:rgba(13,18,28,.88);color:#fff;border-radius:16px;padding:9px 14px 9px 10px;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px);text-decoration:none}
+.brand-chip:hover{text-decoration:none}
+.brand-chip .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#ffd400,#ff9500);display:grid;place-items:center;font-size:20px}
+.brand-chip b{font-size:1.05rem;line-height:1.1;display:block}
+.brand-chip small{color:#c7d2e0;font-size:.72rem;display:block}
+.home-radar .top-search{top:14px;width:min(560px,44vw)}
+.home-nav{position:absolute;top:14px;right:14px;z-index:730;display:flex;gap:6px;background:rgba(13,18,28,.88);border-radius:999px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px)}
+.home-nav a{color:#e8eef7;padding:7px 12px;border-radius:999px;font-size:.9rem;font-weight:600}
+.home-nav a:hover{background:rgba(255,255,255,.16);text-decoration:none}
+.status-chip{position:absolute;left:14px;bottom:96px;z-index:720;background:rgba(255,255,255,.96);border-radius:14px;padding:9px 13px;box-shadow:0 12px 34px rgba(0,0,0,.35);font-size:.88rem;max-width:min(560px,92vw);margin:0}
+.home-radar .map-badge{display:none}
+.list-panel{position:absolute;top:76px;left:14px;z-index:715;width:min(340px,92vw);max-height:calc(100% - 190px);overflow:auto;background:rgba(255,255,255,.97);border-radius:20px;padding:14px 16px;box-shadow:0 16px 44px rgba(0,0,0,.35)}
+.list-panel h2{font-size:1.05rem;margin:2px 0 8px}
+.chat-panel{position:absolute;top:76px;right:14px;z-index:718;width:min(380px,92vw);background:rgba(255,255,255,.97);border-radius:20px;padding:16px;box-shadow:0 16px 44px rgba(0,0,0,.35)}
+.chat-panel h2{font-size:1.05rem;margin:2px 0 8px}
+.home-radar .detail-drawer{top:76px}
+.home-radar .bottom-bar{max-width:96vw;overflow-x:auto}
+@media(max-width:1100px){.home-radar .top-search{width:min(480px,92vw);top:74px}.home-nav{display:none}}
+@media(max-width:760px){.brand-chip small{display:none}.list-panel{top:132px;max-height:46%}.chat-panel{top:132px}.status-chip{bottom:92px;font-size:.8rem}.home-radar .bottom-bar button{padding:7px 8px}}
+</style></head><body>
+<main class="map-shell radar home-radar" aria-label="Rowdy FlightRadar full-screen live satellite map">
+<div id="map" aria-label="Full-screen satellite photo map with live airplanes"></div>
+
+<a class="brand-chip" href="index.html" aria-label="Rowdy FlightRadar home">
+<span class="mark">✈️</span><span><b>Rowdy FlightRadar</b><small>Rowdy AI · CEO Ji · Boss Wally · Coding Bot</small></span>
+</a>
+
+<div class="top-search"><span>🔎</span><input data-search type="search" placeholder="Search flight, aircraft, registration… (Enter = fly to it)" aria-label="Search flights">
+<button data-refresh title="Refresh live planes">↻</button><button data-locate title="My location">◎</button></div>
+
+<nav class="home-nav" aria-label="Site">
+<a href="full/">FULL</a><a href="classic.html">Classic</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a>
+</nav>
+
+<p class="status-chip" data-data-status><span class="pill demo">Loading live planes…</span></p>
 <div class="map-badge" data-map-badge>Map: loading…</div>
+
+<aside class="list-panel" data-list-panel hidden>
+<h2>✈️ Live flights</h2>
+<div data-flight-list><p class="muted">Loading…</p></div>
+</aside>
+
+<aside class="chat-panel" data-chat-panel hidden>
+<h2>🤖 Ask Rowdy AI about flights</h2>
+<div class="chat-log" data-chat-log>Rowdy AI flight assistant ready.</div>
+<form class="search" data-chat-form><input type="text" placeholder="Ask about flights…" aria-label="Ask Rowdy AI about flights"><button class="btn" type="submit">Ask</button></form>
+</aside>
+
 <aside class="detail-drawer" data-flight-detail hidden></aside>
+
 <div class="bottom-bar" role="toolbar" aria-label="Radar tools">
+<button data-toggle-panel="[data-list-panel]">✈️<span>Flights</span></button>
 <button data-tool="settings">⚙️<span>Settings</span></button>
 <button data-tool="weather">🌦️<span>Weather</span></button>
 <button data-tool="filters">🎚️<span>Filters</span></button>
 <button data-tool="alerts">🔔<span>Alerts</span></button>
 <button data-tool="playback">⏯️<span>Playback</span></button>
+<button data-tool="atc">🎧<span>ATC</span></button>
+<button data-toggle-panel="[data-chat-panel]">🤖<span>Rowdy AI</span></button>
 </div>
 <div class="tool-panel" data-tool-panel hidden></div>
-</div>
-<div class="layout">
-<div class="panel"><h2>Flights near you</h2><div data-flight-list><p class="muted">Loading…</p></div></div>
-<div>
-<div class="panel"><h2>🤖 Ask Rowdy AI about flights</h2>
-<p class="muted">Powered by APIv2, with the current flight list as context.</p>
-<div class="chat-log" data-chat-log>Rowdy AI flight assistant ready.</div>
-<form class="search" data-chat-form><input type="text" placeholder="Ask about flights…" aria-label="Ask Rowdy AI about flights"><button class="btn" type="submit">Ask</button></form></div>
-<section id="atc" style="padding:18px 0 0"><div class="panel">
-<p class="eyebrow">🎧 Real-time ATC audio</p><h2>Listen to the tower.</h2>
-<p class="muted">Pick an airport, press play. Audio by <strong>LiveATC.net</strong> opens on their site (link-out, not embedded, to respect their terms). Pause/Stop closes it.</p>
-<div class="search" style="align-items:center;flex-wrap:wrap">
-<select data-atc-airport aria-label="ATC airport" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:#f5f5f7;min-width:200px"></select>
-<button class="btn" data-atc-play type="button">▶ Play ATC</button>
-<button class="btn ghost" data-atc-pause type="button" disabled>⏸ Pause / Stop</button></div>
-<p data-atc-status class="muted" style="margin-top:12px">Select an airport.</p>
-<p><a data-atc-link href="https://www.liveatc.net/" target="_blank" rel="noopener">Open on LiveATC.net ↗</a></p>
-</div></section>
-</div></div>
-<section><h2>Why Rowdy has a flight division</h2>
-<div class="grid">
-<div class="card"><h3>🧭 Travel + AI</h3><p class="muted">Palm answers; FlightRadar shows the sky and lets you hear the tower.</p></div>
-<div class="card"><h3>🛰️ Real satellite map</h3><p class="muted">Real MapLibre map with satellite imagery and labels; optional Apple MapKit later with Ji's token. No fake Apple.</p></div>
-<div class="card"><h3>🔌 One bra
+</main>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/flights.js"></script>
+</body></html>
