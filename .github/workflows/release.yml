@@ -92,3 +92,5 @@ jobs:
             Builds are UNSIGNED. Windows SmartScreen and macOS
             Gatekeeper may warn on first launch.
           files: release-assets/*
+
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
