@@ -25,7 +25,7 @@ test("product is Rowdy AirMap, repo URL slug kept", () => {
   assert.match(read("README.md"), /^# Rowdy AirMap/m);
   for (const f of walk("docs").concat(["README.md"])) {
     if (!/\.(html|js|md)$/.test(f)) continue;
-    const text = read(f).replaceAll("Rowdy-FlightRadar", "");
+    const text = read(f).replace(/Rowdy-FlightRadar|Flightradar24/g, "");
     assert.ok(!text.includes("FlightRadar"), f + " still says FlightRadar");
   }
 });
