@@ -55,7 +55,7 @@ function mapStyle(type){
 function setMapType(type){settings.mapType=type;var map=api.map;if(map&&map.setStyle){map.setStyle(mapStyle(type));map.once("style.load",function(){drawTrail();applySettings();});}applySettings();}
 // Worldwide: one proxy query for all continent centers; worker dedupes by hex.
 api.setLoadLive(function(orig){
-  var proxy=(window.ROWDY_CONFIG||{}).adsbProxy;
+  var proxy=((window.ROWDY_CONFIG||{}).ADSB_PROXY||(window.ROWDY_CONFIG||{}).adsbProxy||"https://rowdy-adsb.areturns13.workers.dev");
   if(!proxy)return orig();
   var url=proxy+"/v2/world?dist=250&centers="+encodeURIComponent(api.centers.map(function(c){return c.join(",");}).join(";"));
   return api.fetchJson(url).then(function(data){var seen={};var n=api.parseAdsb(data,seen);if(n>0){api.sourceName="worldwide proxy · "+api.centers.length+" centers · deduped by hex";return n;}return orig();}).catch(function(){return orig();});
@@ -96,7 +96,7 @@ try{atcMuted=localStorage.getItem("rowdy-airmap-atc-muted")==="1";}catch(e){}
 function atcUrl(ap){var icao=ap.code.length===3?"K"+ap.code:ap.code;return "https://www.liveatc.net/search/?icao="+icao;}
 function playAtc(ap,btn){
   if(atcWin&&!atcWin.closed){atcWin.close();atcWin=null;if(btn)btn.textContent="▶ ATC "+ap.code;return;}
-  atcWin=window.open(atcUrl(ap),"rowdy-atc","width=520,height=640");
+  try{atcWin=window.open(atcUrl(ap),"rowdy-atc","width=520,height=640");}catch(e){atcWin=null;} if(!atcWin){try{atcWin=window.open(atcUrl(ap),"_blank");}catch(e){}}
   if(btn)btn.textContent=atcWin?"⏸ Pause ATC":"▶ Open LiveATC";
 }
 function updateProgress(f){
@@ -134,9 +134,9 @@ function enhanceDetail(f){
     var r=info&&(info.flightroute||info.route||info);var o=r&&(r.origin||r.from),d=r&&(r.destination||r.to);
     function coord(a){if(!a)return null;var lat=a.latitude!=null?a.latitude:a.lat,lon=a.longitude!=null?a.longitude:a.lon;return lat==null||lon==null?null:[Number(lon),Number(lat)];}
     if(o||d)routeCoords[f.id]={o:coord(o),d:coord(d)};
-    updateProgress(f);drawTrail();
+    if(f.reg){fetch("https://api.planespotters.net/pub/photos/reg/"+encodeURIComponent(f.reg)).then(function(r){return r.json();}).then(function(d){var ph=d&&d.photos&&d.photos[0];var img=detail.querySelector("img");if(ph&&img&&(!img.src||img.naturalWidth===0)){img.src=ph.thumbnail_large?ph.thumbnail_large.src:ph.thumbnail.src;img.alt=(f.callsign||f.id)+" photo via Planespotters";}}).catch(function(){});} updateProgress(f);drawTrail();
   }).catch(function(){});}
-  updateProgress(f);drawTrail();
+  if(f.reg){fetch("https://api.planespotters.net/pub/photos/reg/"+encodeURIComponent(f.reg)).then(function(r){return r.json();}).then(function(d){var ph=d&&d.photos&&d.photos[0];var img=detail.querySelector("img");if(ph&&img&&(!img.src||img.naturalWidth===0)){img.src=ph.thumbnail_large?ph.thumbnail_large.src:ph.thumbnail.src;img.alt=(f.callsign||f.id)+" photo via Planespotters";}}).catch(function(){});} updateProgress(f);drawTrail();
 }
 api.setSelect(function(orig,id,pan){var r=orig(id,pan);var f=api.flightById()[id];if(f)setTimeout(function(){enhanceDetail(f);},0);return r;});
 function showTool(title,html){var p=$("[data-tool-panel]");if(!p)return null;p.hidden=false;p.innerHTML="<div class=am-tool><h3>"+esc(title)+"</h3>"+html+"</div>";return p;}
@@ -236,7 +236,7 @@ function addToolbar(){
   var host=$(".map-shell")||document.body;var chip=document.createElement("button");chip.type="button";chip.className="am-bookmark";chip.textContent="⭐ Pensacola";chip.title="Bookmark: Pensacola (PNS)";chip.addEventListener("click",function(){flyTo(30.473,-87.187,10);airportPanel("PNS");});host.appendChild(chip);
 }
 function init(){
-  addToolbar();applySettings();
+  addToolbar();applySettings();setTimeout(function(){if(api.load)api.load();},300);
   var map=api.map;
   if(map){var goWorld=function(){try{map.jumpTo({center:[12,24],zoom:2.1});}catch(e){}};if(map.loaded&&map.loaded())goWorld();else if(map.once)map.once("load",goWorld);}
   if(settings.mapType!=="satellite")setTimeout(function(){setMapType(settings.mapType);},800);
