@@ -362,3 +362,65 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
     });
   }
 })();
+
+/* Airport info bottom sheet (original): photo credit, name/city,
+   IATA/ICAO codes, elevation, local time + UTC offset, coordinates,
+   close X, Listen live, departures/arrivals. Worldwide data subset;
+   photo via Wikipedia when available, credited, never faked. */
+(function(){
+  var DATA={
+   PNS:["Pensacola International Airport","Pensacola, FL","KPNS",121,"America/Chicago",30.473,-87.187],
+   ATL:["Hartsfield-Jackson Atlanta International","Atlanta, GA","KATL",1026,"America/New_York",33.641,-84.428],
+   JFK:["John F. Kennedy International","New York, NY","KJFK",13,"America/New_York",40.641,-73.778],
+   LAX:["Los Angeles International","Los Angeles, CA","KLAX",125,"America/Los_Angeles",33.942,-118.408],
+   ORD:["Chicago O'Hare International","Chicago, IL","KORD",672,"America/Chicago",41.974,-87.907],
+   DFW:["Dallas/Fort Worth International","Dallas, TX","KDFW",607,"America/Chicago",32.900,-97.040],
+   DEN:["Denver International","Denver, CO","KDEN",5431,"America/Denver",39.862,-104.673],
+   MIA:["Miami International","Miami, FL","KMIA",8,"America/New_York",25.796,-80.290],
+   LHR:["London Heathrow","London, UK","EGLL",83,"Europe/London",51.470,-0.454],
+   CDG:["Paris Charles de Gaulle","Paris, France","LFPG",392,"Europe/Paris",49.010,2.548],
+   FRA:["Frankfurt Airport","Frankfurt, Germany","EDDF",364,"Europe/Berlin",50.033,8.562],
+   AMS:["Amsterdam Schiphol","Amsterdam, Netherlands","EHAM",-11,"Europe/Amsterdam",52.308,4.764],
+   MAD:["Madrid-Barajas","Madrid, Spain","LEMD",2000,"Europe/Madrid",40.498,-3.568],
+   DXB:["Dubai International","Dubai, UAE","OMDB",62,"Asia/Dubai",25.253,55.365],
+   SIN:["Singapore Changi","Singapore","WSSS",22,"Asia/Singapore",1.364,103.992],
+   HND:["Tokyo Haneda","Tokyo, Japan","RJTT",35,"Asia/Tokyo",35.549,139.780],
+   SYD:["Sydney Kingsford Smith","Sydney, Australia","YSSY",21,"Australia/Sydney",-33.946,151.177],
+   YYZ:["Toronto Pearson","Toronto, Canada","CYYZ",569,"America/Toronto",43.678,-79.632],
+   MEX:["Mexico City International","Mexico City, Mexico","MMMX",7316,"America/Mexico_City",19.436,-99.072],
+   GRU:["Sao Paulo/Guarulhos","Sao Paulo, Brazil","SBGR",2459,"America/Sao_Paulo",-23.436,-46.473],
+   JNB:["O.R. Tambo International","Johannesburg, South Africa","FAOR",5558,"Africa/Johannesburg",-26.136,28.241],
+   BOM:["Mumbai Chhatrapati Shivaji","Mumbai, India","VABB",39,"Asia/Kolkata",19.090,72.866],
+   ICN:["Seoul Incheon","Seoul, South Korea","RKSI",23,"Asia/Seoul",37.460,126.441],
+   PEK:["Beijing Capital","Beijing, China","ZBAA",116,"Asia/Shanghai",40.080,116.585]
+  };
+  function offset(tz){try{var p=new Intl.DateTimeFormat("en-US",{timeZone:tz,timeZoneName:"longOffset"}).formatToParts(new Date());var z=p.find(function(x){return x.type==="timeZoneName";});return z?z.value.replace("GMT","UTC"):"";}catch(e){return "";}}
+  function localTime(tz){try{return new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit",weekday:"short",month:"short",day:"numeric"}).format(new Date());}catch(e){return "";}}
+  window.ROWDY_AIRPORT_SHEET=function(code){
+    var a=DATA[code]; if(!a) return;
+    var old=document.querySelector(".am-sheet"); if(old) old.remove();
+    var el=document.createElement("section"); el.className="am-sheet";
+    el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:900;width:min(560px,100vw);max-height:86vh;overflow:auto;background:#fff;color:#17202b;border-radius:24px 24px 0 0;box-shadow:0 -12px 44px rgba(0,0,0,.35);font-family:system-ui";
+    el.innerHTML='<div style="position:relative;height:190px;background:linear-gradient(135deg,#0b1d33,#1463a6)"><img alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span class="am-credit" style="position:absolute;right:10px;bottom:8px;color:#fff;font-size:11px;text-shadow:0 1px 4px #000">Photo: loading…</span><button class="am-x" aria-label="Close" style="position:absolute;top:10px;right:10px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer">×</button></div>'
+      +'<div style="padding:18px 20px 24px"><h2 style="margin:0;font-size:24px">'+a[0]+'</h2><p style="margin:4px 0 14px;color:#567">'+a[1]+'</p>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+      +'<div><b>Codes</b><br>IATA '+code+' · ICAO '+a[2]+'</div>'
+      +'<div><b>Elevation</b><br>'+a[3].toLocaleString()+' ft</div>'
+      +'<div><b>Local time</b><br>'+localTime(a[4])+'<br>'+offset(a[4])+'</div>'
+      +'<div><b>Coordinates</b><br>'+a[5].toFixed(4)+', '+a[6].toFixed(4)+'</div></div>'
+      +'<button class="am-listen2" style="display:block;width:100%;margin:16px 0;padding:13px;border:0;border-radius:14px;background:#ffb400;font-weight:900;font-size:16px;cursor:pointer">🎧 Listen live — '+code+' ATC (LiveATC)</button>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><section class="am-panel"><h4>🛫 Departures</h4><p>Open Airports panel for live departures inferred from ADS-B.</p></section><section class="am-panel"><h4>🛬 Arrivals</h4><p>Open Airports panel for live arrivals inferred from ADS-B.</p></section></div></div>';
+    document.body.appendChild(el);
+    el.querySelector(".am-x").addEventListener("click",function(){el.remove();});
+    el.querySelector(".am-listen2").addEventListener("click",function(){window.open("https://www.liveatc.net/search/?icao="+a[2],"rowdy-atc","width=900,height=700");});
+    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(a[0])).then(function(r){return r.json();}).then(function(d){
+      var img=el.querySelector("img"),cr=el.querySelector(".am-credit");
+      if(d&&d.thumbnail&&d.thumbnail.source){img.src=d.thumbnail.source;img.style.display="block";cr.textContent="Photo via Wikipedia";}
+      else cr.textContent="Airport photo unavailable";
+    }).catch(function(){el.querySelector(".am-credit").textContent="Airport photo unavailable";});
+  };
+  document.addEventListener("click",function(e){
+    var m=e.target.closest&&e.target.closest(".airport-icon");
+    if(m){var code=(m.textContent||"").trim().slice(0,3).toUpperCase(); if(DATA[code]) setTimeout(function(){window.ROWDY_AIRPORT_SHEET(code);},50);}
+  },true);
+})();
