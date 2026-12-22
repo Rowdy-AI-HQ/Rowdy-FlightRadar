@@ -8,7 +8,7 @@
     "name": "Rowdy AI",
     "email": "rowdy-ai-hq@users.noreply.github.com"
   },
-  "license": "MIT",
+  "license": "MIT",   "homepage": "https://rowdy-ai-hq.github.io/Rowdy-FlightRadar/",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never"
