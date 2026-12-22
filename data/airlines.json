@@ -1,0 +1,25 @@
+{
+  "note": "ICAO callsign prefix to airline name (common carriers).",
+  "airlines": {
+    "AAL": "American Airlines",
+    "DAL": "Delta Air Lines",
+    "UAL": "United Airlines",
+    "SWA": "Southwest Airlines",
+    "JBU": "JetBlue",
+    "ASA": "Alaska Airlines",
+    "FFT": "Frontier Airlines",
+    "NKS": "Spirit Airlines",
+    "BAW": "British Airways",
+    "DLH": "Lufthansa",
+    "AFR": "Air France",
+    "KLM": "KLM",
+    "UAE": "Emirates",
+    "QTR": "Qatar Airways",
+    "ANA": "All Nippon Airways",
+    "JAL": "Japan Airlines",
+    "QFA": "Qantas",
+    "ACA": "Air Canada",
+    "AMX": "Aeromexico",
+    "EVE": "Evelop Airlines"
+  }
+}
