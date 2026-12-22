@@ -15,7 +15,7 @@
   var PROXY = (CFG.ADSB_PROXY || "").replace(/\/$/, "");
   var REFRESH_MS = CFG.REFRESH_MS || 10000;
   var APIV2 = "https://apiv2.areturns13.workers.dev";
-  var MAX_PLANES = 1200;
+  var MAX_PLANES = 1800;
   var AIRPORTS = { DFW:[32.9,-97.04], ORD:[41.97,-87.91], ATL:[33.64,-84.43], LAX:[33.94,-118.41],
     JFK:[40.64,-73.78], DEN:[39.86,-104.67], SFO:[37.62,-122.38], MIA:[25.79,-80.29],
     BOS:[42.36,-71.01], SEA:[47.45,-122.31], PHX:[33.44,-112.07], IAH:[29.99,-95.34] };
@@ -453,7 +453,7 @@
   });
   var badge=document.querySelector("[data-map-badge]");
   if(TOKEN)initMapKit(badge);else initMapLibre(badge);
-  window.ROWDY_RADAR={_api:{get map(){return map;},get mkMap(){return typeof mkMap!=="undefined"?mkMap:null;},get flights(){return flights;},set flights(v){flights=v;},get selectedId(){return selectedId;},get trails(){return trails;},get centers(){return CENTERS;},set centers(v){CENTERS=v;},set sourceName(v){sourceName=v;},set source(v){source=v;},get markers(){return typeof markers!=="undefined"?markers:{};},select:function(id,pan){return select(id,pan);},render:function(){return render();},openTool:function(n){return openTool(n);},load:function(){return load();},enrich:function(f){return enrich(f);},projected:projected,flightById:function(){return flightById;},detailEl:function(){return detailEl;},setSelect:function(fn){var o=select;select=function(id,pan){return fn(o,id,pan);};},setRender:function(fn){var o=render;render=function(){return fn(o);};},setOpenTool:function(fn){var o=openTool;openTool=function(n){return fn(o,n);};},setDrawTrail:function(fn){drawTrail=fn;},setLoadLive:function(fn){var o=loadLive;loadLive=function(){return fn(o);};},parseAdsb:parseAdsb,fetchJson:fetchJson,setPlaying:setPlaying,airports:function(){return typeof AIRPORTS!=="undefined"?AIRPORTS:[];}},
+  window.ROWDY_RADAR={_api:{get map(){return map;},get mkMap(){return typeof mkMap!=="undefined"?mkMap:null;},get flights(){return flights;},set flights(v){flights=v;},get selectedId(){return selectedId;},get trails(){return trails;},get centers(){return CENTERS;},set centers(v){CENTERS=v;},set sourceName(v){sourceName=v;},set source(v){source=v;},get markers(){return typeof markers!=="undefined"?markers:{};},select:function(id,pan){return select(id,pan);},render:function(){return render();},openTool:function(n){return openTool(n);},load:function(){return load();},enrich:function(f){return enrich(f);},projected:typeof projected!=="undefined"?projected:null,flightById:function(){return flightById;},detailEl:function(){return typeof detailEl!=="undefined"?detailEl:document.querySelector("[data-detail],.flight-detail,#detail");},setSelect:function(fn){var o=select;select=function(id,pan){return fn(o,id,pan);};},setRender:function(fn){var o=render;render=function(){return fn(o);};},setOpenTool:function(fn){var o=openTool;openTool=function(n){return fn(o,n);};},setDrawTrail:function(fn){drawTrail=fn;},setLoadLive:function(fn){var o=loadLive;loadLive=function(){return fn(o);};},parseAdsb:typeof parseAdsb!=="undefined"?parseAdsb:null,fetchJson:typeof fetchJson!=="undefined"?fetchJson:null,setPlaying:typeof setPlaying!=="undefined"?setPlaying:function(){},airports:function(){return typeof AIRPORTS!=="undefined"?AIRPORTS:[];}},
     get count(){return flights.length;},
     get source(){return source;},
     get sourceName(){return sourceName;},
