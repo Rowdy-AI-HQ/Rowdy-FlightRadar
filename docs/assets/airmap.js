@@ -424,3 +424,50 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
     if(m){var code=(m.textContent||"").trim().slice(0,3).toUpperCase(); if(DATA[code]) setTimeout(function(){window.ROWDY_AIRPORT_SHEET(code);},50);}
   },true);
 })();
+
+/* Happening now / Live ATC cards / bottom-sheet search / 3D follow
+   (original). Emergency cards only from real squawk data in the live
+   feed; no invented diversions. Frequency/transcript honest. */
+(function(){
+  var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api; if(!api) return;
+  function sheet(title,html){
+    var old=document.querySelector(".am-sheet"); if(old) old.remove();
+    var el=document.createElement("section"); el.className="am-sheet";
+    el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:900;width:min(560px,100vw);max-height:86vh;overflow:auto;background:#fff;color:#17202b;border-radius:24px 24px 0 0;box-shadow:0 -12px 44px rgba(0,0,0,.35);font-family:system-ui;padding:20px";
+    el.innerHTML='<button class="am-x" aria-label="Close" style="float:right;width:38px;height:38px;border:0;border-radius:50%;background:#eef2f7;font-size:20px;cursor:pointer">×</button><h2 style="margin:0 0 12px">'+title+'</h2>'+html;
+    document.body.appendChild(el);
+    el.querySelector(".am-x").addEventListener("click",function(){el.remove();});
+    return el;
+  }
+  function esc(s){return String(s||"").replace(/</g,"&lt;");}
+  window.ROWDY_HAPPENING=function(){
+    var flights=api.flights||[];
+    var emerg=flights.filter(function(f){return ["7500","7600","7700"].indexOf(String(f.squawk))>-1;});
+    var html='<h3>🚨 Happening now — ATC</h3>';
+    html+=emerg.length?emerg.map(function(f){return '<section class="am-panel"><h4>'+esc(f.callsign)+' · squawk '+esc(f.squawk)+'</h4><p>'+esc(f.aircraft)+' · '+Math.round(f.altFt||0).toLocaleString()+' ft · real emergency squawk in live ADS-B data.</p></section>';}).join("")
+      :'<section class="am-panel"><p>No emergency squawk (7500/7600/7700) aircraft in current live data. Diversions are only shown when real data tags them — none invented.</p></section>';
+    html+='<h3>🎧 Live ATC</h3>'+[["PNS","Pensacola Tower","KPNS"],["ATL","Atlanta Tower","KATL"],["JFK","New York JFK Tower","KJFK"],["LAX","Los Angeles Tower","KLAX"],["LHR","London Heathrow Tower","EGLL"]].map(function(a){
+      return '<section class="am-panel"><h4>'+a[1]+'</h4><p><a target="_blank" rel="noopener" href="https://www.liveatc.net/search/?icao='+a[2]+'">Listen live — '+a[0]+' tower (LiveATC)</a> · frequency listed on LiveATC.</p></section>';}).join("");
+    html+='<h3>🔎 Search</h3><input class="am-q" type="search" placeholder="Callsign, registration, airport code" style="width:100%;padding:12px;border-radius:12px;border:1px solid #ccd"><div class="am-results"></div>';
+    var el=sheet("Happening now",html);
+    var q=el.querySelector(".am-q"),res=el.querySelector(".am-results");
+    q.addEventListener("input",function(){
+      var v=q.value.trim().toLowerCase(); if(v.length<2){res.innerHTML="";return;}
+      var hits=flights.filter(function(f){return (f.callsign+" "+f.reg+" "+f.aircraft).toLowerCase().indexOf(v)>-1;}).slice(0,12);
+      res.innerHTML=hits.map(function(f){return '<section class="am-panel"><h4>'+esc(f.callsign)+'</h4><p>'+esc(f.aircraft)+' · '+esc(f.reg)+' · '+Math.round(f.altFt||0).toLocaleString()+' ft</p></section>';}).join("")||'<p>No live matches.</p>';
+    });
+  };
+  window.ROWDY_3D_FOLLOW=function(){
+    var id=api.selectedId,f=(api.flights||[]).find(function(x){return x.id===id;});
+    if(!f||!api.map){alert("Select a plane first, then 3D follow.");return;}
+    api.map.easeTo({center:[f.lon,f.lat],zoom:8,pitch:60,bearing:f.heading||0,duration:1200});
+    sheet("3D follow — "+esc(f.callsign),'<section class="am-panel"><h4>✈️ '+esc(f.callsign)+' · '+esc(f.aircraft)+'</h4><p>Pitched 3D follow view, heading '+Math.round(f.heading||0)+'°. Nearest ATC frequency is listed on LiveATC (link in detail Listen live).</p></section><section class="am-panel"><h4>📝 Transcript</h4><p>Unavailable — no real transcript source connected. No fake transcript.</p></section>');
+  };
+  var bar=document.querySelector(".bottom-bar");
+  if(bar&&!bar.querySelector(".am-now")){
+    var b=document.createElement("button"); b.className="am-now"; b.innerHTML="🔴<span>Happening now</span>";
+    b.addEventListener("click",window.ROWDY_HAPPENING); bar.appendChild(b);
+    var b2=document.createElement("button"); b2.className="am-3df"; b2.innerHTML="🧊<span>3D follow</span>";
+    b2.addEventListener("click",window.ROWDY_3D_FOLLOW); bar.appendChild(b2);
+  }
+})();
