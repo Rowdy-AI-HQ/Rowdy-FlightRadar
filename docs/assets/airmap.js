@@ -529,3 +529,39 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
   });
   bar.appendChild(b);
 })();
+
+/* Dark colored buttons; Listen live dark pill white text;
+   Departures/Arrivals clickable live lists from real ADS-B. */
+(function(){
+  var css=document.createElement("style");
+  css.textContent=".bottom-bar button{background:#0b1d33!important;color:#fff!important;border:1px solid #24507e!important;border-radius:14px!important;font-weight:800}.bottom-bar button:hover{background:#1463a6!important}.am-listen,.am-listen2{background:#0b1d33!important;color:#fff!important;border-radius:999px!important}.am-actions button{background:#0b1d33!important;color:#fff!important}.am-actions button.on{background:#ffb400!important;color:#17202b!important}.am-live-list{list-style:none;margin:8px 0;padding:0}.am-live-list button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border:0;border-radius:12px;background:#0b1d33;color:#fff;font-weight:700;cursor:pointer}";
+  document.head.appendChild(css);
+  var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api;
+  var proxy=((window.ROWDY_CONFIG||{}).ADSB_PROXY||"https://rowdy-adsb.areturns13.workers.dev").replace(/\/$/,"");
+  function esc(s){return String(s||"").replace(/</g,"&lt;");}
+  function enhance(){
+    var sheet=document.querySelector(".am-sheet");
+    if(!sheet||sheet.querySelector(".am-live-list")) return;
+    var panels=sheet.querySelectorAll(".am-panel");
+    var dep=null,arr=null;
+    panels.forEach(function(p){if(/Departures/.test(p.textContent))dep=p;if(/Arrivals/.test(p.textContent))arr=p;});
+    if(!dep||!arr) return;
+    var m=sheet.textContent.match(/Coordinates\s*([\-0-9.]+),\s*([\-0-9.]+)/);
+    if(!m) return;
+    dep.innerHTML="<h4>🛫 Departures — live</h4><p>Loading live ADS-B…</p>";
+    arr.innerHTML="<h4>🛬 Arrivals — live</h4><p>Loading live ADS-B…</p>";
+    fetch(proxy+"/v2/lat/"+m[1]+"/lon/"+m[2]+"/dist/60").then(function(r){return r.json();}).then(function(d){
+      var flights=api?api.parseAdsb(d):[];
+      var deps=flights.filter(function(f){return (f.vRate||0)>300;}).slice(0,10);
+      var arrs=flights.filter(function(f){return (f.vRate||0)<-300;}).slice(0,10);
+      function list(el,title,items){
+        el.innerHTML="<h4>"+title+"</h4>"+(items.length?'<ul class="am-live-list">'+items.map(function(f){return '<li><button data-id="'+esc(f.id)+'">'+esc(f.callsign)+' · '+esc(f.aircraft)+' · '+Math.round(f.altFt||0).toLocaleString()+' ft</button></li>';}).join("")+"</ul>":"<p>No live "+title.toLowerCase()+" in current ADS-B near this airport.</p>");
+        el.querySelectorAll("button[data-id]").forEach(function(b){b.addEventListener("click",function(){if(api&&api.select)api.select(b.getAttribute("data-id"),true);sheet.remove();});});
+      }
+      list(dep,"🛫 Departures — live",deps);
+      list(arr,"🛬 Arrivals — live",arrs);
+    }).catch(function(){dep.innerHTML="<h4>🛫 Departures — live</h4><p>Live list unavailable right now.</p>";arr.innerHTML="<h4>🛬 Arrivals — live</h4><p>Live list unavailable right now.</p>";});
+  }
+  new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
+  setInterval(enhance,2000);
+})();
