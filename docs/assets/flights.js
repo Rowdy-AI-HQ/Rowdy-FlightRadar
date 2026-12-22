@@ -315,7 +315,7 @@
     });
   }
   function adopt(res){
-    flights=res.flights; source="live"; sourceName=res.name;
+    flights=res.flights.slice().sort(function(a,b){return a.id<b.id?-1:(a.id>b.id?1:0);}); source="live"; sourceName=res.name;
     lastUpdateMs=Date.now(); flightById={};
     flights.forEach(function(f){flightById[f.id]=f;});
     rememberTrails(); render();
