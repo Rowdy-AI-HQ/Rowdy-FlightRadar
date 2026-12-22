@@ -13,7 +13,7 @@
   var CFG = window.ROWDY_CONFIG || {};
   var TOKEN = CFG.MAPKIT_TOKEN || "";
   var PROXY = (CFG.ADSB_PROXY || "").replace(/\/$/, "");
-  var REFRESH_MS = CFG.REFRESH_MS || 10000;
+  var REFRESH_MS = Math.max(CFG.REFRESH_MS || 15000, 15000);
   var APIV2 = "https://apiv2.areturns13.workers.dev";
   var MAX_PLANES = 1800;
   var AIRPORTS = { DFW:[32.9,-97.04], ORD:[41.97,-87.91], ATL:[33.64,-84.43], LAX:[33.94,-118.41],
@@ -145,7 +145,7 @@
   }
   function render(){
     var all=filtered();
-    var shown=all.slice(0,MAX_PLANES);
+    var zoomCap=MAX_PLANES; try{var z=map&&map.getZoom?map.getZoom():3; zoomCap=z<3?350:(z<5?700:(z<7?1100:MAX_PLANES));}catch(e){} var shown=all.slice(0,zoomCap);
     if(statusEl) statusEl.innerHTML=source==="live"
       ? '<span class="pill live">● LIVE ADS-B</span> '+esc(sourceName)+" · <strong>"+flights.length.toLocaleString()+" planes</strong> · updated "+new Date(lastUpdateMs||Date.now()).toLocaleTimeString()+(playing?" · refresh "+Math.round(REFRESH_MS/1000)+"s · smooth movement":" · ⏸ paused")
       : flights.length? '<span class="pill demo">● DEMO DATA</span> Live ADS-B unavailable · '+flights.length+" demo flights (labeled)" : '<span class="pill live">● LOADING</span> Loading live worldwide planes via Cloudflare proxy…';
