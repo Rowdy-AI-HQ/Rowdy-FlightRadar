@@ -1,0 +1,70 @@
+{
+  "name": "rowdy-airmap-desktop",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Rowdy AirMap desktop - full worldwide flight tracker (Electron)",
+  "main": "main.js",
+  "author": {
+    "name": "Rowdy AI",
+    "email": "rowdy-ai-hq@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.rowdyai.airmap",
+    "productName": "Rowdy AirMap",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "icon.svg",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../docs",
+        "to": "docs"
+      }
+    ],
+    "artifactName": "Rowdy-AirMap-${version}-${os}-${arch}.${ext}",
+    "forceCodeSigning": false,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Rowdy AirMap"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.travel",
+      "identity": null,
+      "hardenedRuntime": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ],
+      "category": "Network",
+      "maintainer": "Rowdy AI <rowdy-ai-hq@users.noreply.github.com>"
+    }
+  }
+}
