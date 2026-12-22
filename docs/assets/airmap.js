@@ -565,3 +565,26 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
   new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
   setInterval(enhance,2000);
 })();
+
+/* In-site ATC audio player: try LiveATC stream inside Rowdy AirMap;
+   if stream/terms block playback, labeled fallback link-out. */
+(function(){
+  document.addEventListener("click",function(e){
+    var btn=e.target.closest&&e.target.closest(".am-listen2,.am-listen");
+    if(!btn) return;
+    var sheet=btn.closest(".am-sheet");
+    var text=sheet?sheet.textContent:btn.textContent;
+    var m=text.match(/ICAO\s*([A-Z]{4})/)||btn.textContent.match(/([A-Z]{3}) ATC/);
+    var icao=m?(m[1].length===3?"K"+m[1]:m[1]):"KPNS";
+    e.preventDefault(); e.stopPropagation();
+    var old=document.querySelector(".am-player"); if(old) old.remove();
+    var el=document.createElement("div"); el.className="am-player";
+    el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:950;width:min(520px,94vw);background:#0b1d33;color:#fff;border-radius:20px;padding:16px;box-shadow:0 16px 44px rgba(0,0,0,.4);font-family:system-ui";
+    var feed=icao.toLowerCase();
+    el.innerHTML='<button class="am-x" aria-label="Close player" style="float:right;border:0;border-radius:50%;width:34px;height:34px;background:#fff;color:#0b1d33;cursor:pointer">×</button><h3 style="margin:0 0 8px">🎧 Listen live — '+icao+' ATC</h3><audio controls autoplay style="width:100%"><source src="https://s1-bos.liveatc.net/'+feed+'"><source src="https://s1-bos.liveatc.net/'+feed+'1_twr"><source src="https://s1-fmt2.liveatc.net/'+feed+'"></audio><p class="am-player-note" style="font-size:13px;line-height:1.5">Playing inside Rowdy AirMap if the LiveATC stream allows it. If audio does not start, stream playback is blocked/unknown for this feed — fallback: <a style="color:#ffd400" target="_blank" rel="noopener" href="https://www.liveatc.net/search/?icao='+icao+'">open '+icao+' on LiveATC</a>.</p>';
+    document.body.appendChild(el);
+    el.querySelector(".am-x").addEventListener("click",function(){var a=el.querySelector("audio");if(a)a.pause();el.remove();});
+    var audio=el.querySelector("audio");
+    audio.addEventListener("error",function(){el.querySelector(".am-player-note").innerHTML='In-site stream blocked/unavailable for '+icao+' — labeled fallback: <a style="color:#ffd400" target="_blank" rel="noopener" href="https://www.liveatc.net/search/?icao='+icao+'">open on LiveATC</a>.';},true);
+  },true);
+})();
