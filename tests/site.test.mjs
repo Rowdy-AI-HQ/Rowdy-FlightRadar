@@ -56,7 +56,7 @@ test("audit: no placeholder/stub/repeated files, real helpers", () => {
       seen.set(text, f);
     }
   }
-  assert.match(read("assets/js/airmap-panel.js"), /detailActions/);
+  assert.match(read("assets/js/airmap-panel.js"), /actionBarHtml/);
   assert.match(read("docs/assets/airmap.js"), /Success — Cloudflare proxy live/);
   assert.match(read("docs/assets/airmap.js"), /Listen live/);
   assert.match(read("docs/assets/airmap.js"), /Happening now/);
