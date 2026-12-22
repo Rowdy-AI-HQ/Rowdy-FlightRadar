@@ -471,3 +471,13 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
     b2.addEventListener("click",window.ROWDY_3D_FOLLOW); bar.appendChild(b2);
   }
 })();
+
+/* Performance: pause refresh offscreen/hidden; MapLibre WebGL canvas
+   renders map, DOM plane markers capped by zoom/viewport in flights.js. */
+(function(){
+  var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api; if(!api) return;
+  document.addEventListener("visibilitychange",function(){
+    if(api.setPlaying) api.setPlaying(!document.hidden);
+    if(!document.hidden&&api.load) api.load();
+  });
+})();
