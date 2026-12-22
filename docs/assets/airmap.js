@@ -305,3 +305,21 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
   new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
   setInterval(enhance,2000); enhance();
 })();
+
+/* Honest Cloudflare status badge: green only when the rowdy-adsb
+   Worker /health endpoint actually returns ok. Not Turnstile. */
+(function(){
+  var proxy=((window.ROWDY_CONFIG||{}).ADSB_PROXY||"https://rowdy-adsb.areturns13.workers.dev").replace(/\/$/,"");
+  var a=document.createElement("a");
+  a.href=proxy+"/health"; a.target="_blank"; a.rel="noopener";
+  a.textContent="☁ Checking Cloudflare proxy…";
+  a.style.cssText="position:fixed;right:12px;bottom:34px;z-index:20;padding:9px 13px;border-radius:999px;background:#fff;color:#334;font:800 13px system-ui;text-decoration:none;box-shadow:0 4px 18px rgba(0,0,0,.25);border:2px solid #ccd";
+  document.body.appendChild(a);
+  function check(){
+    fetch(proxy+"/health",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      if(d&&d.ok){a.textContent="✓ Success — Cloudflare proxy live";a.style.background="#e8f8ee";a.style.color="#087f3f";a.style.borderColor="#22c55e";}
+      else{a.textContent="⚠ Cloudflare proxy not ok";a.style.background="#fff4e5";a.style.color="#9a5b00";a.style.borderColor="#ffb400";}
+    }).catch(function(){a.textContent="⚠ Cloudflare proxy unreachable";a.style.background="#fdecec";a.style.color="#b42318";a.style.borderColor="#f04438";});
+  }
+  check(); setInterval(check,60000);
+})();
