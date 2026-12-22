@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b1d33"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#35c4ff" stroke-width="18" opacity="0.7"/>
+  <path d="M96 330 Q256 180 416 330" fill="none" stroke="#ffb400" stroke-width="22" stroke-linecap="round" stroke-dasharray="4 34"/>
+  <text x="256" y="300" font-size="190" text-anchor="middle">✈️</text>
+  <text x="256" y="452" font-family="system-ui" font-size="44" font-weight="800" fill="#ffffff" text-anchor="middle">Rowdy AirMap</text>
+</svg>
