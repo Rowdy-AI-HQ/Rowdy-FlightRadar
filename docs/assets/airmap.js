@@ -1,0 +1,259 @@
+// Rowdy AirMap features (original Rowdy AI design).
+// Detail panel, trail/route, worldwide zoom, airport panel, settings,
+// playback date/time, bookmarks (Pensacola), search, nearest ATC.
+(function(){
+"use strict";
+var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api; if(!api) return;
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function hav(a,b,c,d){var R=6371,p=Math.PI/180,x=Math.sin((c-a)*p/2),y=Math.sin((d-b)*p/2),h=x*x+Math.cos(a*p)*Math.cos(c*p)*y*y;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));}
+function fmt(n){return n==null||isNaN(n)?"—":Math.round(n).toLocaleString("en-US");}
+var css=document.createElement("style");
+css.textContent=[
+".am-actions{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 0 4px;background:linear-gradient(transparent,#fff 30%)}",
+".am-actions button{border:0;border-radius:14px;padding:10px 2px;background:#0b1d33;color:#fff;font-weight:700;font-size:13px;cursor:pointer}",
+".am-actions button span{display:block;font-size:18px}",
+".am-actions button.on{background:#ffb400;color:#17202b}",
+".am-progress{margin:8px 0 2px;font-size:13px;color:#445}",
+".am-atc{display:flex;gap:8px;align-items:center;margin:10px 0;padding:10px;border-radius:14px;background:#eef4ff}",
+".am-atc button{border:0;border-radius:999px;padding:9px 14px;background:#0b63ce;color:#fff;font-weight:800;cursor:pointer}",
+".am-tool label{display:block;margin:12px 0 4px;font-weight:700}",
+".am-tool select,.am-tool input[type=datetime-local],.am-tool input[type=search]{width:100%;padding:10px;border-radius:10px;border:1px solid #ccd;font:inherit;box-sizing:border-box}",
+".am-tool input[type=range]{width:100%}",
+".am-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}",
+".am-row button{border:0;border-radius:999px;padding:8px 12px;background:#0b1d33;color:#fff;font-weight:700;cursor:pointer}",
+".am-row button.on{background:#ffb400;color:#17202b}",
+".am-list{list-style:none;padding:0;margin:8px 0}.am-list li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e6eaf0}",
+".am-list button{border:0;border-radius:999px;padding:6px 10px;background:#0b1d33;color:#fff;font-weight:700;cursor:pointer}",
+".am-tabs{display:flex;gap:6px;flex-wrap:wrap}.am-tabs button{border:0;border-radius:999px;padding:7px 10px;background:#e8eef7;font-weight:700;cursor:pointer}.am-tabs button.on{background:#ffb400}",
+".am-bookmark{position:absolute;left:12px;bottom:96px;z-index:6;border:0;border-radius:999px;padding:9px 13px;background:rgba(11,29,51,.92);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}"
+].join("\n");
+document.head.appendChild(css);
+var AIRPORTS=[
+["PNS","Pensacola, FL",30.473,-87.187],["ATL","Atlanta, GA",33.64,-84.43],["DFW","Dallas/Fort Worth, TX",32.9,-97.04],["ORD","Chicago, IL",41.97,-87.91],["DEN","Denver, CO",39.86,-104.67],["LAX","Los Angeles, CA",33.94,-118.41],["JFK","New York, NY",40.64,-73.78],["MIA","Miami, FL",25.79,-80.29],["SFO","San Francisco, CA",37.62,-122.38],["SEA","Seattle, WA",47.45,-122.31],["BOS","Boston, MA",42.36,-71.01],["IAH","Houston, TX",29.99,-95.34],["PHX","Phoenix, AZ",33.44,-112.07],["LAS","Las Vegas, NV",36.08,-115.15],["MCO","Orlando, FL",28.55,-81.31],["CLT","Charlotte, NC",35.21,-80.94],["EWR","Newark, NJ",40.69,-74.17],["MSP","Minneapolis, MN",44.88,-93.22],["DTW","Detroit, MI",42.21,-83.35],["SLC","Salt Lake City, UT",40.79,-111.98],["YYZ","Toronto, Canada",43.68,-79.63],["MEX","Mexico City, Mexico",19.44,-99.07],["GRU","Sao Paulo, Brazil",-23.44,-46.47],["EZE","Buenos Aires, Argentina",-34.82,-58.54],["LHR","London, UK",51.47,-0.45],["CDG","Paris, France",49.01,2.55],["FRA","Frankfurt, Germany",50.03,8.56],["MAD","Madrid, Spain",40.47,-3.57],["AMS","Amsterdam, Netherlands",52.31,4.76],["IST","Istanbul, Turkiye",41.28,28.75],["CAI","Cairo, Egypt",30.12,31.41],["LOS","Lagos, Nigeria",6.58,3.32],["NBO","Nairobi, Kenya",-1.32,36.93],["JNB","Johannesburg, South Africa",-26.14,28.24],["DXB","Dubai, UAE",25.25,55.36],["DEL","Delhi, India",28.57,77.1],["BOM","Mumbai, India",19.09,72.87],["BKK","Bangkok, Thailand",13.69,100.75],["SIN","Singapore",1.36,103.99],["HKG","Hong Kong",22.31,113.91],["PVG","Shanghai, China",31.14,121.81],["ICN","Seoul, South Korea",37.46,126.44],["HND","Tokyo, Japan",35.55,139.78],["SYD","Sydney, Australia",-33.95,151.18],["MEL","Melbourne, Australia",-37.67,144.84],["BNE","Brisbane, Australia",-27.38,153.12],["AKL","Auckland, New Zealand",-37.01,174.79],["PER","Perth, Australia",-31.94,115.97]];
+function nearestAirport(lat,lon){var best=null,bd=1e18;AIRPORTS.forEach(function(a){var d=hav(lat,lon,a[2],a[3]);if(d<bd){bd=d;best=a;}});return {code:best[0],city:best[1],lat:best[2],lon:best[3],km:bd};}
+var settings={mapType:"satellite",labels:true,brightness:100,night:"auto"};
+try{Object.assign(settings,JSON.parse(localStorage.getItem("rowdy-airmap-settings")||"{}"));}catch(e){}
+function saveSettings(){try{localStorage.setItem("rowdy-airmap-settings",JSON.stringify(settings));}catch(e){}}
+var followId=null,is3d=false,routeCoords={},groundFlights=[],snapshots=[],playbackTimer=null;
+function isNight(){if(settings.night==="night")return true;if(settings.night==="day")return false;var h=new Date().getHours();return h<6||h>=19;}
+function applySettings(){
+  var canvas=$(".maplibregl-canvas");
+  if(canvas)canvas.style.filter="brightness("+(settings.brightness*(isNight()?0.72:1))+"%)"+(isNight()?" saturate(85%)":"");
+  var map=api.map;
+  if(map&&map.getStyle){try{map.getStyle().layers.forEach(function(l){if(l.type==="symbol")map.setLayoutProperty(l.id,"visibility",settings.labels?"visible":"none");});}catch(e){}}
+  saveSettings();
+}
+function mapStyle(type){
+  var tiles={satellite:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],streets:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],dark:["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png","https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],light:["https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png","https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"]};
+  var layers=[{id:"base",type:"raster",source:"base"}];
+  var sources={base:{type:"raster",tiles:tiles[type]||tiles.satellite,tileSize:256,attribution:type==="satellite"?"Esri, Maxar, Earthstar Geographics":"OpenStreetMap contributors, CARTO"}};
+  if(type==="satellite"&&settings.labels){sources.labels={type:"raster",tiles:["https://a.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png"],tileSize:256};layers.push({id:"labels",type:"raster",source:"labels"});}
+  return {version:8,sources:sources,layers:layers};
+}
+function setMapType(type){settings.mapType=type;var map=api.map;if(map&&map.setStyle){map.setStyle(mapStyle(type));map.once("style.load",function(){drawTrail();applySettings();});}applySettings();}
+// Worldwide: one proxy query for all continent centers; worker dedupes by hex.
+api.setLoadLive(function(orig){
+  var proxy=(window.ROWDY_CONFIG||{}).adsbProxy;
+  if(!proxy)return orig();
+  var url=proxy+"/v2/world?dist=250&centers="+encodeURIComponent(api.centers.map(function(c){return c.join(",");}).join(";"));
+  return api.fetchJson(url).then(function(data){var seen={};var n=api.parseAdsb(data,seen);if(n>0){api.sourceName="worldwide proxy · "+api.centers.length+" centers · deduped by hex";return n;}return orig();}).catch(function(){return orig();});
+});
+// Render: keep ground planes for airport panel, show viewport planes first.
+api.setRender(function(orig){
+  var all=api.flights||[];
+  groundFlights=all.filter(function(f){return f.ground||f.altFt===0;});
+  var map=api.map,b=null;try{b=map&&map.getBounds&&map.getBounds();}catch(e){}
+  var shown=all.filter(function(f){return !(f.ground||f.altFt===0)||f.id===api.selectedId;});
+  if(b)shown.sort(function(x,y){var xi=b.contains([x.lon,x.lat])?0:1,yi=b.contains([y.lon,y.lat])?0:1;return xi-yi;});
+  api.flights=shown;try{orig();}finally{api.flights=all;}
+  if(followId&&api.selectedId===followId&&map){var f=api.flightById()[followId];if(f)map.jumpTo({center:[f.lon,f.lat]});}
+  drawTrail();
+});
+function greatCircle(a,b,n){var pts=[],p=Math.PI/180;for(var i=0;i<=n;i++){var t=i/n;var lat=a[1]+(b[1]-a[1])*t;var lon=a[0]+(b[0]-a[0])*t;pts.push([lon,lat+Math.sin(t*Math.PI)*Math.min(8,Math.abs(b[0]-a[0])*0.08)*(b[1]>=a[1]?1:-1)*0]);}return pts;}
+function drawTrail(){
+  var map=api.map;if(!map||!map.getSource||(map.isStyleLoaded&&!map.isStyleLoaded()))return;
+  var id=api.selectedId,f=id&&api.flightById()[id];
+  var flown=[],remain=[];
+  if(f){var trail=(api.trails[id]||[]).slice();var rc=routeCoords[id];
+    if(rc&&rc.o)flown=greatCircle(rc.o,[f.lon,f.lat],24);
+    trail.forEach(function(p){flown.push(p);});flown.push([f.lon,f.lat]);
+    if(rc&&rc.d)remain=greatCircle([f.lon,f.lat],rc.d,24);
+  }
+  var data={type:"FeatureCollection",features:[
+    {type:"Feature",properties:{kind:"flown"},geometry:{type:"LineString",coordinates:flown.length>1?flown:[]}},
+    {type:"Feature",properties:{kind:"remain"},geometry:{type:"LineString",coordinates:remain.length>1?remain:[]}}]};
+  if(map.getSource("trail")){map.getSource("trail").setData(data);}
+  else{map.addSource("trail",{type:"geojson",data:data});
+    map.addLayer({id:"trail-casing",type:"line",source:"trail",filter:["==",["get","kind"],"flown"],paint:{"line-color":"#ffffff","line-width":6,"line-opacity":0.85}});
+    map.addLayer({id:"trail",type:"line",source:"trail",filter:["==",["get","kind"],"flown"],paint:{"line-color":"#ffb400","line-width":4,"line-opacity":0.98}});
+    map.addLayer({id:"route-remain",type:"line",source:"trail",filter:["==",["get","kind"],"remain"],paint:{"line-color":"#35c4ff","line-width":3,"line-dasharray":[2,2],"line-opacity":0.95}});}
+}
+api.setDrawTrail(drawTrail);
+var atcWin=null,atcMuted=false;
+try{atcMuted=localStorage.getItem("rowdy-airmap-atc-muted")==="1";}catch(e){}
+function atcUrl(ap){var icao=ap.code.length===3?"K"+ap.code:ap.code;return "https://www.liveatc.net/search/?icao="+icao;}
+function playAtc(ap,btn){
+  if(atcWin&&!atcWin.closed){atcWin.close();atcWin=null;if(btn)btn.textContent="▶ ATC "+ap.code;return;}
+  atcWin=window.open(atcUrl(ap),"rowdy-atc","width=520,height=640");
+  if(btn)btn.textContent=atcWin?"⏸ Pause ATC":"▶ Open LiveATC";
+}
+function updateProgress(f){
+  var el=$(".am-progress");if(!el||!f)return;var rc=routeCoords[f.id];
+  if(!rc||!rc.o||!rc.d){el.innerHTML="Route progress updates when route data loads. Amber line = flown trail, blue dashed = remaining route.";return;}
+  var flown=hav(rc.o[1],rc.o[0],f.lat,f.lon),remain=hav(f.lat,f.lon,rc.d[1],rc.d[0]),total=flown+remain,pct=total?Math.round(flown/total*100):0;
+  var eta=f.speedKt>50?Math.round(remain/1.852/f.speedKt*60):null;
+  el.innerHTML="<b>"+pct+"% flown</b> · "+fmt(flown)+" km flown · "+fmt(remain)+" km to go"+(eta?" · ~"+eta+" min at current speed":"");
+  var detail=api.detailEl();$$("*",detail).forEach(function(n){if(n.style&&/%$/.test(n.style.width||""))n.style.width=pct+"%";});
+}
+function enhanceDetail(f){
+  var detail=api.detailEl();if(!detail||!f)return;
+  if($(".am-actions",detail))return;
+  var ap=nearestAirport(f.lat,f.lon);
+  var prog=document.createElement("div");prog.className="am-progress";prog.textContent="Loading route progress…";
+  var atc=document.createElement("div");atc.className="am-atc";
+  atc.innerHTML="<button type=button data-am-atc>▶ ATC "+esc(ap.code)+"</button><div><b>Nearest ATC: "+esc(ap.code)+"</b> "+esc(ap.city)+" · "+fmt(ap.km)+" km<br><a href=\""+atcUrl(ap)+"\" target=_blank rel=noopener>LiveATC link-out</a> <span>(embedding is restricted by LiveATC terms, so audio plays on their page)</span></div>";
+  var more=document.createElement("div");more.className="am-more";more.hidden=true;
+  more.innerHTML="<p><b>Aircraft:</b> "+esc(f.aircraft||f.type||"—")+" · <b>Registration:</b> "+esc(f.reg||"—")+"<br><b>Callsign:</b> "+esc(f.callsign||f.id)+" · <b>Altitude:</b> "+fmt(f.altFt)+" ft · <b>Speed:</b> "+fmt(f.speedKt)+" kt<br><b>Heading:</b> "+fmt(f.heading)+"° · <b>Position:</b> "+Number(f.lat).toFixed(3)+", "+Number(f.lon).toFixed(3)+"<br>Trail: amber line is the flown route estimate plus live positions seen by Rowdy AirMap; blue dashed line is the remaining route.</p>";
+  var bar=document.createElement("div");bar.className="am-actions";
+  bar.innerHTML="<button type=button data-am=\"3d\"><span>🧊</span>3D</button><button type=button data-am=\"route\"><span>🧭</span>Route</button><button type=button data-am=\"more\"><span>•••</span>More</button><button type=button data-am=\"follow\"><span>◎</span>Follow</button><button type=button data-am=\"share\"><span>↗</span>Share</button>";
+  detail.appendChild(prog);detail.appendChild(atc);detail.appendChild(more);detail.appendChild(bar);
+  var atcBtn=$("[data-am-atc]",atc);
+  atcBtn.addEventListener("click",function(){playAtc(ap,atcBtn);});
+  if(!atcMuted)playAtc(ap,atcBtn);
+  bar.addEventListener("click",function(ev){
+    var btn=ev.target.closest("[data-am]");if(!btn)return;var act=btn.getAttribute("data-am"),map=api.map;
+    if(act==="3d"&&map){is3d=!is3d;btn.classList.toggle("on",is3d);map.easeTo({pitch:is3d?58:0,bearing:is3d?(f.heading||0):0,center:[f.lon,f.lat],zoom:Math.max(map.getZoom(),5),duration:900});}
+    if(act==="route"&&map){var rc=routeCoords[f.id];if(rc&&rc.o&&rc.d&&window.maplibregl){var b=new maplibregl.LngLatBounds();[rc.o,rc.d,[f.lon,f.lat]].forEach(function(p){b.extend(p);});map.fitBounds(b,{padding:70,duration:900});}else map.flyTo({center:[f.lon,f.lat],zoom:5});drawTrail();}
+    if(act==="more"){more.hidden=!more.hidden;btn.classList.toggle("on",!more.hidden);}
+    if(act==="follow"){followId=followId===f.id?null:f.id;btn.classList.toggle("on",!!followId);btn.innerHTML="<span>◎</span>"+(followId?"Following":"Follow");if(followId&&map)map.flyTo({center:[f.lon,f.lat],zoom:Math.max(map.getZoom(),6)});}
+    if(act==="share"){var url=location.origin+location.pathname+"?flight="+encodeURIComponent(f.callsign||f.id);var done=function(){btn.innerHTML="<span>✓</span>Copied";};if(navigator.share)navigator.share({title:"Rowdy AirMap "+(f.callsign||f.id),url:url}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(done);else prompt("Copy flight link",url);}
+  });
+  if(api.enrich){Promise.resolve(api.enrich(f)).then(function(info){
+    var r=info&&(info.flightroute||info.route||info);var o=r&&(r.origin||r.from),d=r&&(r.destination||r.to);
+    function coord(a){if(!a)return null;var lat=a.latitude!=null?a.latitude:a.lat,lon=a.longitude!=null?a.longitude:a.lon;return lat==null||lon==null?null:[Number(lon),Number(lat)];}
+    if(o||d)routeCoords[f.id]={o:coord(o),d:coord(d)};
+    updateProgress(f);drawTrail();
+  }).catch(function(){});}
+  updateProgress(f);drawTrail();
+}
+api.setSelect(function(orig,id,pan){var r=orig(id,pan);var f=api.flightById()[id];if(f)setTimeout(function(){enhanceDetail(f);},0);return r;});
+function showTool(title,html){var p=$("[data-tool-panel]");if(!p)return null;p.hidden=false;p.innerHTML="<div class=am-tool><h3>"+esc(title)+"</h3>"+html+"</div>";return p;}
+function flyTo(lat,lon,zoom){var map=api.map;if(map)map.flyTo({center:[lon,lat],zoom:zoom||9,duration:1100});}
+function settingsPanel(){
+  var p=showTool("⚙️ Settings","<label>Map type</label><select id=am-maptype>"+["satellite","streets","dark","light"].map(function(t){return "<option "+(settings.mapType===t?"selected":"")+">"+t+"</option>";}).join("")+"</select>"+
+  "<label><input type=checkbox id=am-labels "+(settings.labels?"checked":"")+"> Map labels</label>"+
+  "<label>Brightness <span id=am-bval>"+settings.brightness+"%</span></label><input type=range id=am-bright min=40 max=140 value="+settings.brightness+">"+
+  "<label>Day / night</label><select id=am-night>"+["auto","day","night"].map(function(t){return "<option "+(settings.night===t?"selected":"")+">"+t+"</option>";}).join("")+"</select>"+
+  "<label><input type=checkbox id=am-atc-auto "+(atcMuted?"":"checked")+"> Play nearest ATC when I click an airplane</label>"+
+  "<div class=am-row><button id=am-world>🌍 Worldwide view</button><button id=am-pns>⭐ Pensacola</button></div><p>Settings save on this device. Desktop app uses the same settings.</p>");
+  if(!p)return;
+  $("#am-maptype",p).addEventListener("change",function(e){setMapType(e.target.value);});
+  $("#am-labels",p).addEventListener("change",function(e){settings.labels=e.target.checked;if(settings.mapType==="satellite")setMapType("satellite");else applySettings();});
+  $("#am-bright",p).addEventListener("input",function(e){settings.brightness=Number(e.target.value);$("#am-bval",p).textContent=settings.brightness+"%";applySettings();});
+  $("#am-night",p).addEventListener("change",function(e){settings.night=e.target.value;applySettings();});
+  $("#am-atc-auto",p).addEventListener("change",function(e){atcMuted=!e.target.checked;try{localStorage.setItem("rowdy-airmap-atc-muted",atcMuted?"1":"0");}catch(err){}});
+  $("#am-world",p).addEventListener("click",function(){flyTo(24,12,2.1);});
+  $("#am-pns",p).addEventListener("click",function(){flyTo(30.473,-87.187,10);});
+}
+function recordSnapshot(){var all=api.flights||[];if(!all.length)return;snapshots.push({at:Date.now(),flights:all.slice(0,2500).map(function(f){return {id:f.id,callsign:f.callsign,lat:f.lat,lon:f.lon,altFt:f.altFt,speedKt:f.speedKt,heading:f.heading,reg:f.reg,aircraft:f.aircraft||f.type,ground:!!f.ground};})});if(snapshots.length>180)snapshots.shift();try{localStorage.setItem("rowdy-airmap-last-snapshot",JSON.stringify(snapshots[snapshots.length-1]));}catch(e){}}
+setInterval(recordSnapshot,20000);
+function playbackPanel(){
+  var now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  var p=showTool("⏯️ Playback","<label>Date & time</label><input type=datetime-local id=am-when value=\""+now.toISOString().slice(0,16)+"\">"+
+  "<label>Speed</label><select id=am-speed><option value=1>1×</option><option value=4>4×</option><option value=16>16×</option></select>"+
+  "<div class=am-row><button id=am-play>▶ Play</button><button id=am-pause>⏸ Pause</button><button id=am-live>● Back to live</button></div>"+
+  "<p id=am-pb-note>Playback uses snapshots Rowdy AirMap records on this device every 20 seconds ("+snapshots.length+" saved this session). Pick a date/time, then Play.</p>");
+  if(!p)return;
+  $("#am-play",p).addEventListener("click",function(){
+    if(!snapshots.length){$("#am-pb-note",p).textContent="No snapshots yet — leave AirMap open for 20 seconds, or go back to live.";return;}
+    var target=new Date($("#am-when",p).value).getTime();var idx=0,bd=1e18;
+    snapshots.forEach(function(s,i){var d=Math.abs(s.at-target);if(d<bd){bd=d;idx=i;}});
+    api.setPlaying(false);clearInterval(playbackTimer);
+    var step=function(){if(idx>=snapshots.length){clearInterval(playbackTimer);return;}api.flights=snapshots[idx].flights;api.render();$("#am-pb-note",p).textContent="Playing "+new Date(snapshots[idx].at).toLocaleString()+" · "+snapshots[idx].flights.length+" planes";idx++;};
+    step();playbackTimer=setInterval(step,1000/Number($("#am-speed",p).value));
+  });
+  $("#am-pause",p).addEventListener("click",function(){clearInterval(playbackTimer);});
+  $("#am-live",p).addEventListener("click",function(){clearInterval(playbackTimer);api.setPlaying(true);api.load();});
+}
+function flightRow(f,ap){return "<li><span><b>"+esc(f.callsign||f.id)+"</b> "+esc(f.aircraft||f.type||"")+" "+esc(f.reg||"")+"<br>"+fmt(f.altFt)+" ft · "+fmt(f.speedKt)+" kt · "+fmt(hav(ap[2],ap[3],f.lat,f.lon))+" km</span><button data-fly=\""+esc(f.id)+"\">View</button></li>";}
+function airportPanel(code,tab){
+  code=code||"PNS";tab=tab||"departures";
+  var ap=AIRPORTS.filter(function(a){return a[0]===code;})[0]||AIRPORTS[0];
+  var near=(api.flights||[]).filter(function(f){return hav(ap[2],ap[3],f.lat,f.lon)<160;});
+  var ground=near.filter(function(f){return f.ground||f.altFt===0;});
+  var air=near.filter(function(f){return !(f.ground||f.altFt===0);});
+  function vr(f){return f.verticalRate||f.vrate||f.baroRate||0;}
+  var deps=air.filter(function(f){return vr(f)>250||f.altFt<9000;}).sort(function(a,b){return hav(ap[2],ap[3],a.lat,a.lon)-hav(ap[2],ap[3],b.lat,b.lon);});
+  var arrs=air.filter(function(f){return vr(f)<-250;}).sort(function(a,b){return hav(ap[2],ap[3],a.lat,a.lon)-hav(ap[2],ap[3],b.lat,b.lon);});
+  var tabs=[["departures","Departures ("+deps.length+")"],["arrivals","Arrivals ("+arrs.length+")"],["ground","On ground ("+ground.length+")"],["weather","Weather"]];
+  var body="";
+  if(tab==="weather")body="<p id=am-wx>Loading weather…</p>";
+  else{var list=tab==="arrivals"?arrs:tab==="ground"?ground:deps;body=list.length?"<ul class=am-list>"+list.slice(0,40).map(function(f){return flightRow(f,ap);}).join("")+"</ul>":"<p>No live planes in this list near "+esc(ap[0])+" right now. Ground list needs ADS-B ground reports in range.</p>";}
+  var p=showTool("🛫 Airport — "+ap[0],"<label>Airport</label><select id=am-airport>"+AIRPORTS.map(function(a){return "<option value="+a[0]+(a[0]===code?" selected":"")+">"+a[0]+" — "+esc(a[1])+"</option>";}).join("")+"</select>"+
+  "<div class=am-row><button id=am-ap-fly>Fly to "+ap[0]+"</button><button id=am-ap-atc>🎧 ATC "+ap[0]+"</button></div>"+
+  "<div class=am-tabs>"+tabs.map(function(t){return "<button data-tab="+t[0]+(t[0]===tab?' class=on':'')+">"+t[1]+"</button>";}).join("")+"</div>"+body+
+  "<p>Departures/arrivals are inferred from live ADS-B position, altitude and climb/descent near the airport — not an official schedule.</p>");
+  if(!p)return;
+  $("#am-airport",p).addEventListener("change",function(e){airportPanel(e.target.value,tab);});
+  $("#am-ap-fly",p).addEventListener("click",function(){flyTo(ap[2],ap[3],10);});
+  $("#am-ap-atc",p).addEventListener("click",function(e){playAtc({code:ap[0]},e.target);});
+  $$("[data-tab]",p).forEach(function(b){b.addEventListener("click",function(){airportPanel(code,b.getAttribute("data-tab"));});});
+  $$("[data-fly]",p).forEach(function(b){b.addEventListener("click",function(){api.select(b.getAttribute("data-fly"),true);});});
+  if(tab==="weather"){fetch("https://api.open-meteo.com/v1/forecast?latitude="+ap[2]+"&longitude="+ap[3]+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code&wind_speed_unit=kn&temperature_unit=fahrenheit").then(function(r){return r.json();}).then(function(d){var c=d.current||{};var el=$("#am-wx",p);if(el)el.innerHTML="<b>"+esc(ap[0])+" weather now:</b> "+fmt(c.temperature_2m)+"°F · humidity "+fmt(c.relative_humidity_2m)+"% · wind "+fmt(c.wind_speed_10m)+" kt from "+fmt(c.wind_direction_10m)+"°<br>Source: Open-Meteo. Check official METAR/TAF before flying.";}).catch(function(){var el=$("#am-wx",p);if(el)el.textContent="Weather unavailable right now.";});}
+}
+function getBookmarks(){try{return JSON.parse(localStorage.getItem("rowdy-airmap-bookmarks"))||null;}catch(e){return null;}}
+function bookmarksPanel(){
+  var marks=getBookmarks()||[{name:"⭐ Pensacola (PNS)",lat:30.473,lon:-87.187,zoom:10},{name:"🌍 Worldwide",lat:24,lon:12,zoom:2.1},{name:"🇺🇸 United States",lat:39.5,lon:-98.35,zoom:4},{name:"🇬🇧 London (LHR)",lat:51.47,lon:-0.45,zoom:9},{name:"🇦🇺 Sydney (SYD)",lat:-33.95,lon:151.18,zoom:9}];
+  var p=showTool("⭐ Bookmarks","<ul class=am-list>"+marks.map(function(m,i){return "<li><span>"+esc(m.name)+"</span><span><button data-go="+i+">Go</button> <button data-del="+i+">✕</button></span></li>";}).join("")+"</ul>"+
+  "<div class=am-row><button id=am-add-mark>＋ Bookmark current view</button></div><p>Pensacola is your home bookmark. Bookmarks save on this device / desktop app.</p>");
+  if(!p)return;
+  function save(){try{localStorage.setItem("rowdy-airmap-bookmarks",JSON.stringify(marks));}catch(e){}}
+  $$("[data-go]",p).forEach(function(b){b.addEventListener("click",function(){var m=marks[Number(b.getAttribute("data-go"))];flyTo(m.lat,m.lon,m.zoom);});});
+  $$("[data-del]",p).forEach(function(b){b.addEventListener("click",function(){marks.splice(Number(b.getAttribute("data-del")),1);save();bookmarksPanel();});});
+  $("#am-add-mark",p).addEventListener("click",function(){var map=api.map;if(!map)return;var c=map.getCenter();var name=prompt("Bookmark name","My place");if(!name)return;marks.push({name:name,lat:c.lat,lon:c.lng,zoom:map.getZoom()});save();bookmarksPanel();});
+}
+function searchPanel(){
+  var p=showTool("🔎 Search","<label>Flight, aircraft, registration, airport or city</label><input type=search id=am-q placeholder=\"e.g. UAL123, N12345, PNS, Pensacola, London\"><ul class=am-list id=am-results></ul>");
+  if(!p)return;var q=$("#am-q",p),out=$("#am-results",p);
+  q.addEventListener("input",function(){
+    var s=q.value.trim().toUpperCase();if(s.length<2){out.innerHTML="";return;}
+    var flights=(api.flights||[]).filter(function(f){return ((f.callsign||"")+" "+(f.reg||"")+" "+(f.aircraft||f.type||"")).toUpperCase().indexOf(s)>=0;}).slice(0,20);
+    var aps=AIRPORTS.filter(function(a){return (a[0]+" "+a[1]).toUpperCase().indexOf(s)>=0;}).slice(0,10);
+    out.innerHTML=flights.map(function(f){return "<li><span>✈️ <b>"+esc(f.callsign||f.id)+"</b> "+esc(f.reg||"")+" "+esc(f.aircraft||f.type||"")+"</span><button data-flight=\""+esc(f.id)+"\">View</button></li>";}).join("")+
+      aps.map(function(a){return "<li><span>🛫 <b>"+a[0]+"</b> "+esc(a[1])+"</span><button data-airport=\""+a[0]+"\">Airport</button></li>";}).join("")||"<li>No matches in live worldwide data yet.</li>";
+    $$("[data-flight]",out).forEach(function(b){b.addEventListener("click",function(){api.select(b.getAttribute("data-flight"),true);});});
+    $$("[data-airport]",out).forEach(function(b){b.addEventListener("click",function(){airportPanel(b.getAttribute("data-airport"));});});
+  });q.focus();
+}
+api.setOpenTool(function(orig,name){if(name==="settings")return settingsPanel();if(name==="playback")return playbackPanel();return orig(name);});
+function addToolbar(){
+  var first=$("[data-tool='settings']");if(!first||$("[data-am-tool]"))return;var bar=first.parentElement;
+  [["airport","🛫","Airports",function(){airportPanel("PNS");}],["bookmarks","⭐","Bookmarks",bookmarksPanel],["search","🔎","Search",searchPanel]].forEach(function(t){
+    var b=document.createElement("button");b.type="button";b.setAttribute("data-am-tool",t[0]);b.innerHTML=t[1]+"<span>"+t[2]+"</span>";b.title=t[2];b.addEventListener("click",t[3]);bar.appendChild(b);
+  });
+  var host=$(".map-shell")||document.body;var chip=document.createElement("button");chip.type="button";chip.className="am-bookmark";chip.textContent="⭐ Pensacola";chip.title="Bookmark: Pensacola (PNS)";chip.addEventListener("click",function(){flyTo(30.473,-87.187,10);airportPanel("PNS");});host.appendChild(chip);
+}
+function init(){
+  addToolbar();applySettings();
+  var map=api.map;
+  if(map){var goWorld=function(){try{map.jumpTo({center:[12,24],zoom:2.1});}catch(e){}};if(map.loaded&&map.loaded())goWorld();else if(map.once)map.once("load",goWorld);}
+  if(settings.mapType!=="satellite")setTimeout(function(){setMapType(settings.mapType);},800);
+  var wanted=new URLSearchParams(location.search).get("flight");
+  if(wanted){var tries=0;var iv=setInterval(function(){tries++;var f=(api.flights||[]).filter(function(x){return (x.callsign||"").toUpperCase()===wanted.toUpperCase();})[0];if(f){clearInterval(iv);api.select(f.id,true);}else if(tries>30)clearInterval(iv);},1000);}
+  if(window.rowdyDesktop&&window.rowdyDesktop.onMenu){window.rowdyDesktop.onMenu(function(action){
+    if(action==="worldwide")flyTo(24,12,2.1);else if(action==="pensacola"){flyTo(30.473,-87.187,10);airportPanel("PNS");}
+    else if(action==="settings")settingsPanel();else if(action==="bookmarks")bookmarksPanel();else if(action==="search")searchPanel();
+    else if(action==="airport")airportPanel("PNS");else if(action==="playback")playbackPanel();
+    else if(action==="atc"){var f=api.selectedId&&api.flightById()[api.selectedId];playAtc(f?nearestAirport(f.lat,f.lon):{code:"PNS"});}
+    else if(action.indexOf("map:")===0)setMapType(action.slice(4));
+  });}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:bookmarksPanel,searchPanel:searchPanel,settingsPanel:settingsPanel,playbackPanel:playbackPanel,nearestAirport:nearestAirport,drawTrail:drawTrail};
+})();
+
+
+
+

@@ -1,4 +1,4 @@
-// Rowdy FlightRadar ADS-B CORS proxy (Cloudflare Worker).
+// Rowdy AirMap ADS-B CORS proxy (Cloudflare Worker).
 // Public ADS-B feeds do not send CORS headers that let
 // https://rowdy-ai-hq.github.io read them in the browser, so the site
 // fell back to labeled demo data. This worker fetches live feeds
@@ -12,8 +12,8 @@
 //   GET /v2/point/{lat}/{lon}/{nm}          (alias)
 //   GET /route/{callsign}                   (ADSBdb flight route)
 //   GET /aircraft/{hexOrReg}                (ADSBdb aircraft + photo)
-const ALLOWED = new Set(["https://rowdy-ai-hq.github.io", "http://localhost:8000", "http://127.0.0.1:8000"]);
-const UA = "RowdyFlightRadar/1.0 (+https://rowdy-ai-hq.github.io/Rowdy-FlightRadar/)";
+const ALLOWED = new Set(["https://rowdy-ai-hq.github.io", "http://localhost:8000", "http://127.0.0.1:8000", "null"]);
+const UA = "RowdyAirMap/1.0 (+https://rowdy-ai-hq.github.io/Rowdy-FlightRadar/)";
 function cors(req) {
   const o = req.headers.get("Origin") || "";
   return {
@@ -133,6 +133,34 @@ export default {
         });
       } catch (e) {
         return json(request, { source: "ADSBdb", aircraft: null, error: String(e.message || e) }, 200);
+      }
+    }
+    if (url.pathname === "/v2/world") {
+      const dist = Math.max(1, Math.min(250, Number(url.searchParams.get("dist") || 250)));
+      const raw = url.searchParams.get("centers") || "49,-123;61,-150;39.5,-98.35;40,-75;33,-84;30,-95;37,-120;19,-99;4,-74;-12,-77;-23,-46;-34,-58;-33,-70;51,0;50,8;41,2;45,9;59,18;52,21;41,29;30,31;33,-7;6,3;-1,36;-26,28;25,55;28,77;19,72;13,100;1,103;22,114;31,121;37,127;35,139;55,37;-33,151;-37,144;-27,153;-31,115;-36,174";
+      const centers = raw.split(";").map(s => s.split(",").map(Number)).filter(c => Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180).slice(0, 48);
+      if (!centers.length) return json(request, { error: "bad centers" }, 400);
+      try {
+        return await cachedJson(request, ctx, "/world/" + centers.map(c => c.join(",")).join(";") + "/" + dist, 10, async () => {
+          const settled = await Promise.allSettled(centers.map(c => upstream(c[0], c[1], dist)));
+          const byHex = new Map(); let rawCount = 0; const sources = new Set();
+          for (const s of settled) {
+            if (s.status !== "fulfilled") continue;
+            sources.add(s.value.source);
+            for (const a of s.value.ac || []) {
+              rawCount++;
+              if (!a || !a.hex) continue;
+              const prev = byHex.get(a.hex);
+              if (!prev || (a.seen_pos ?? 999) < (prev.seen_pos ?? 999)) {
+                byHex.set(a.hex, { hex:a.hex, flight:a.flight, r:a.r, t:a.t, lat:a.lat, lon:a.lon, alt_baro:a.alt_baro, gs:a.gs, track:a.track, baro_rate:a.baro_rate, squawk:a.squawk, seen_pos:a.seen_pos });
+              }
+            }
+          }
+          const ac = [...byHex.values()];
+          return { ok: ac.length > 0, live: ac.length > 0, count: ac.length, ac, aircraft: ac, total: ac.length, centers: centers.length, raw: rawCount, deduped: rawCount - ac.length, source: [...sources].join("+") || "worldwide", via: "cloudflare-worker-world" };
+        });
+      } catch (e) {
+        return json(request, { error: "worldwide ADS-B unavailable", detail: String(e.message || e), ac: [], total: 0 }, 502);
       }
     }
     const m = url.pathname.match(/^\/v2\/lat\/(-?[0-9.]+)\/lon\/(-?[0-9.]+)\/dist\/(\d+)\/?$/) ||

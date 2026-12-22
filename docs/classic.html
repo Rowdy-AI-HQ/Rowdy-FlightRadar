@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rowdy FlightRadar Classic — live satellite flight tracker + ATC</title>
-<meta name="description" content="Classic Rowdy FlightRadar page: satellite map, yellow airplanes, live ADS-B via Cloudflare proxy, ATC audio links, AI via APIv2.">
+<title>Rowdy AirMap Classic — live satellite flight tracker + ATC</title>
+<meta name="description" content="Classic Rowdy AirMap page: satellite map, yellow airplanes, live ADS-B via Cloudflare proxy, ATC audio links, AI via APIv2.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/style.css"></head><body>
 <header class="site"><div class="wrap nav">
-<a class="logo" href="index.html"><span class="mark">✈️</span> Rowdy FlightRadar</a>
+<a class="logo" href="index.html"><span class="mark">✈️</span> Rowdy AirMap</a>
 <nav><a href="index.html">Radar</a><a href="full/">FULL</a><a class="active" href="classic.html">Classic</a><a href="#atc">ATC Audio 🎧</a><a href="airports.html">Airports</a><a href="about.html">About</a><a href="developers.html">Developers</a></nav>
 </div></header>
 <main class="wrap">
@@ -49,14 +49,14 @@
 </div></div>
 <section><h2>Why Rowdy has a flight division</h2>
 <div class="grid">
-<div class="card"><h3>🧭 Travel + AI</h3><p class="muted">Palm answers; FlightRadar shows the sky and lets you hear the tower.</p></div>
+<div class="card"><h3>🧭 Travel + AI</h3><p class="muted">Palm answers; AirMap shows the sky and lets you hear the tower.</p></div>
 <div class="card"><h3>🛰️ Real satellite map</h3><p class="muted">Real MapLibre map with satellite imagery and labels; optional Apple MapKit later with Ji's token. No fake Apple.</p></div>
 <div class="card"><h3>🔌 One brain, APIv2</h3><p class="muted">Live ADS-B arrives through the Rowdy Cloudflare Worker proxy; AI chat runs on APIv2.</p></div>
 </div></section>
 </main>
-<footer class="site"><div class="wrap">✈️ Rowdy FlightRadar Classic by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot · <a href="index.html">Full-screen radar</a> · <a href="full/">FULL</a></div></footer>
+<footer class="site"><div class="wrap">✈️ Rowdy AirMap Classic by Rowdy AI — CEO Ji · Boss Wally · Manager Coding Bot · <a href="index.html">Full-screen radar</a> · <a href="full/">FULL</a></div></footer>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="assets/config.js"></script>
-<script src="assets/flights.js"></script>
+<script src="assets/flights.js"></script><script src="assets/airmap.js"></script>
 <script src="assets/atc.js"></script>
 </body></html>

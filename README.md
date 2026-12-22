@@ -1,6 +1,6 @@
-# ✈️ Rowdy FlightRadar
+# ✈️ Rowdy AirMap
 
-**Rowdy FlightRadar** is Rowdy AI's original live flight tracker — in the
+**Rowdy AirMap** is Rowdy AI's original live flight tracker — in the
 spirit of Flightradar24, with a clean Apple Maps-style interface and an AI
 that answers questions about the flights on screen.
 
@@ -18,7 +18,7 @@ that answers questions about the flights on screen.
 
 Rowdy AI is building friendly AI products: **Palm** (Claude-style chat, app
 out Christmas Day Dec 25, 2026) and **APIv2** (the shared chat service).
-FlightRadar is the **travel/flight division**: a live map people love to
+AirMap is the **travel/flight division**: a live map people love to
 watch, plus AI chat that can answer flight questions — "Which flight is
 highest?", "Tips for DFW to ORD?" — via APIv2 with the current flight list
 as context. One org, one AI brain, more ways to help travelers.

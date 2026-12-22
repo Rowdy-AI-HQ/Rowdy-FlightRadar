@@ -1,4 +1,4 @@
-// Rowdy FlightRadar configuration.
+// Rowdy AirMap configuration.
 //
 // Sources used, with failover:
 //   Live ADS-B: Cloudflare Worker proxy (/worker/adsb-proxy.js) trying

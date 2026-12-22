@@ -1,4 +1,4 @@
-// Rowdy FlightRadar - original design/branding by Rowdy AI.
+// Rowdy AirMap - original design/branding by Rowdy AI.
 // Full-screen satellite photo map (Esri World Imagery + labels via
 // MapLibre; optional Apple MapKit with Ji token). Many yellow airplane
 // icons rotated by heading with callsign labels, moving smoothly in
@@ -58,7 +58,7 @@
   function initMapLibre(badge){
     if(badge) badge.innerHTML="Map: <strong>satellite photo map</strong> (Esri) + labels";
     if(!window.maplibregl||!document.getElementById("map")) return;
-    map=new maplibregl.Map({container:"map",center:[-98.35,39.5],zoom:4,style:styleFor(mapStyle),attributionControl:{compact:true}});
+    map=new maplibregl.Map({container:"map",center:[12,24],zoom:2.1,style:styleFor(mapStyle),attributionControl:{compact:true}});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
     map.addControl(new maplibregl.ScaleControl(),"bottom-left");
     map.on("load",function(){
@@ -266,7 +266,7 @@
     }).catch(function(){});
   }
   function parseAdsb(d){
-    return ((d&&(d.ac||d.aircraft))||[]).filter(function(a){return a.lat!=null&&a.lon!=null&&a.alt_baro!=="ground";}).map(function(a){
+    return ((d&&(d.ac||d.aircraft))||[]).filter(function(a){return a.lat!=null&&a.lon!=null;}).map(function(a){
       return {id:a.hex,callsign:(a.flight||a.r||a.hex||"").trim()||a.hex,from:"",to:"",lat:a.lat,lon:a.lon,
         altFt:typeof a.alt_baro==="number"?a.alt_baro:(typeof a.alt_geom==="number"?a.alt_geom:0),
         speedKt:a.gs||0,heading:(a.track!=null?a.track:(a.true_heading||a.mag_heading||0)),
@@ -288,7 +288,7 @@
       return r.json();
     },function(e){ if(to)clearTimeout(to); throw e; });
   }
-  var CENTERS=[[39.5,-98.35],[35,-90],[40,-75],[37,-120],[33,-84],[30,-95]];
+  /* Worldwide query centers (lat,lon): N/S America, Europe, Africa, Middle East, Asia, Oceania. Proxy queries each center and dedupes by hex; direct failover does the same in loadFrom/parseAdsb. */ var CENTERS=[[49,-123],[61,-150],[39.5,-98.35],[40,-75],[33,-84],[30,-95],[37,-120],[19,-99],[4,-74],[-12,-77],[-23,-46],[-34,-58],[-33,-70],[51,0],[50,8],[41,2],[45,9],[59,18],[52,21],[41,29],[30,31],[33,-7],[6,3],[-1,36],[-26,28],[25,55],[28,77],[19,72],[13,100],[1,103],[22,114],[31,121],[37,127],[35,139],[55,37],[-33,151],[-37,144],[-27,153],[-31,115],[-36,174]];[[39.5,-98.35],[35,-90],[40,-75],[37,-120],[33,-84],[30,-95]];
   function loadFrom(urlFor,label){
     return Promise.allSettled(CENTERS.map(function(c){ return fetchJson(urlFor(c)); })).then(function(results){
       var byId={}, upstream="";
@@ -453,7 +453,7 @@
   });
   var badge=document.querySelector("[data-map-badge]");
   if(TOKEN)initMapKit(badge);else initMapLibre(badge);
-  window.ROWDY_RADAR={
+  window.ROWDY_RADAR={_api:{get map(){return map;},get mkMap(){return typeof mkMap!=="undefined"?mkMap:null;},get flights(){return flights;},set flights(v){flights=v;},get selectedId(){return selectedId;},get trails(){return trails;},get centers(){return CENTERS;},set centers(v){CENTERS=v;},set sourceName(v){sourceName=v;},set source(v){source=v;},get markers(){return typeof markers!=="undefined"?markers:{};},select:function(id,pan){return select(id,pan);},render:function(){return render();},openTool:function(n){return openTool(n);},load:function(){return load();},enrich:function(f){return enrich(f);},projected:projected,flightById:function(){return flightById;},detailEl:function(){return detailEl;},setSelect:function(fn){var o=select;select=function(id,pan){return fn(o,id,pan);};},setRender:function(fn){var o=render;render=function(){return fn(o);};},setOpenTool:function(fn){var o=openTool;openTool=function(n){return fn(o,n);};},setDrawTrail:function(fn){drawTrail=fn;},setLoadLive:function(fn){var o=loadLive;loadLive=function(){return fn(o);};},parseAdsb:parseAdsb,fetchJson:fetchJson,setPlaying:setPlaying,airports:function(){return typeof AIRPORTS!=="undefined"?AIRPORTS:[];}},
     get count(){return flights.length;},
     get source(){return source;},
     get sourceName(){return sourceName;},

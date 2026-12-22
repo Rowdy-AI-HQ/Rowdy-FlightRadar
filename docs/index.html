@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rowdy FlightRadar — live satellite flight tracker</title>
+<title>Rowdy AirMap — live satellite flight tracker</title>
 <meta name="description" content="Rowdy AI original live flight tracker: full-screen satellite photo map, many yellow airplanes moving in real time, live ADS-B via Cloudflare proxy, search, flight detail, ATC audio, AI via APIv2.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="assets/style.css">
@@ -27,11 +27,11 @@ html,body{height:100%;overflow:hidden;background:#0b1220}
 @media(max-width:1100px){.home-radar .top-search{width:min(480px,92vw);top:74px}.home-nav{display:none}}
 @media(max-width:760px){.brand-chip small{display:none}.list-panel{top:132px;max-height:46%}.chat-panel{top:132px}.status-chip{bottom:92px;font-size:.8rem}.home-radar .bottom-bar button{padding:7px 8px}}
 </style></head><body>
-<main class="map-shell radar home-radar" aria-label="Rowdy FlightRadar full-screen live satellite map">
+<main class="map-shell radar home-radar" aria-label="Rowdy AirMap full-screen live satellite map">
 <div id="map" aria-label="Full-screen satellite photo map with live airplanes"></div>
 
-<a class="brand-chip" href="index.html" aria-label="Rowdy FlightRadar home">
-<span class="mark">✈️</span><span><b>Rowdy FlightRadar</b><small>Rowdy AI · CEO Ji · Boss Wally · Coding Bot</small></span>
+<a class="brand-chip" href="index.html" aria-label="Rowdy AirMap home">
+<span class="mark">✈️</span><span><b>Rowdy AirMap</b><small>Rowdy AI · CEO Ji · Boss Wally · Coding Bot</small></span>
 </a>
 
 <div class="top-search"><span>🔎</span><input data-search type="search" placeholder="Search flight, aircraft, registration… (Enter = fly to it)" aria-label="Search flights">
@@ -71,5 +71,5 @@ html,body{height:100%;overflow:hidden;background:#0b1220}
 </main>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="assets/config.js"></script>
-<script src="assets/flights.js"></script>
+<script src="assets/flights.js"></script><script src="assets/airmap.js"></script>
 </body></html>

@@ -1,4 +1,4 @@
-// Rowdy FlightRadar ATC audio.
+// Rowdy AirMap ATC audio.
 // LiveATC.net streams are NOT embedded (their terms restrict rebroadcast /
 // embedding). Play opens the airport's LiveATC page in a new tab where the
 // real-time audio plays; Pause/Stop closes that tab. Clearly labeled link-out.
