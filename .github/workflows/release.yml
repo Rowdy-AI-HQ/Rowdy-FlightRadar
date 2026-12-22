@@ -1,0 +1,94 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v2.0.0)"
+        required: true
+        default: "v2.0.0"
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install desktop dependencies
+        working-directory: app
+        run: npm install --no-audit --no-fund
+      - name: Build unsigned desktop packages
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist
+      - name: List built assets
+        shell: bash
+        run: ls -lh app/dist || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            app/dist/*.exe
+            app/dist/*.dmg
+            app/dist/*.zip
+            app/dist/*.AppImage
+            app/dist/*.deb
+            app/dist/*.tar.gz
+  website:
+    name: Website zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip website
+        run: |
+          mkdir -p dist
+          zip -r dist/Rowdy-AirMap-website.zip docs README.md CHANGELOG.md -x "*.DS_Store"
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: dist/Rowdy-AirMap-website.zip
+  release:
+    name: Publish GitHub Release
+    needs: [build, website]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Verify release assets
+        run: |
+          ls -lh release-assets
+          for pat in "*.exe" "*.dmg" "*.zip" "*.AppImage" "*.deb" "*.tar.gz"; do
+            ls release-assets/$pat >/dev/null || { echo "missing $pat"; exit 1; }
+          done
+          ls release-assets/Rowdy-AirMap-website.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Rowdy AirMap ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            Rowdy AirMap - original worldwide live flight tracker.
+
+            Desktop (full version, same features on every OS):
+            - Windows: Setup .exe + Portable .exe
+            - macOS: .dmg + .zip
+            - Linux: .AppImage + .deb + .tar.gz
+            - Website: Rowdy-AirMap-website.zip
+
+            Builds are UNSIGNED. Windows SmartScreen and macOS
+            Gatekeeper may warn on first launch.
+          files: release-assets/*
