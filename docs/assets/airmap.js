@@ -500,3 +500,32 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
   }
   if(api.map.on) api.map.on("moveend",viewportFetch);
 })();
+
+/* ATC-to-text model: browser SpeechRecognition where supported.
+   Honest limit: browsers cannot transcribe cross-origin LiveATC
+   streams directly; this transcribes microphone audio (e.g. ATC
+   playing nearby) only after user permission. Fallback labeled. */
+(function(){
+  var bar=document.querySelector(".bottom-bar"); if(!bar||bar.querySelector(".am-stt")) return;
+  var b=document.createElement("button"); b.className="am-stt"; b.innerHTML="🎙️<span>ATC-to-text</span>";
+  b.addEventListener("click",function(){
+    var old=document.querySelector(".am-sheet"); if(old) old.remove();
+    var el=document.createElement("section"); el.className="am-sheet";
+    el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:900;width:min(560px,100vw);max-height:86vh;overflow:auto;background:#fff;color:#17202b;border-radius:24px 24px 0 0;box-shadow:0 -12px 44px rgba(0,0,0,.35);font-family:system-ui;padding:20px";
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    el.innerHTML='<button class="am-x" aria-label="Close" style="float:right;width:38px;height:38px;border:0;border-radius:50%;background:#eef2f7;font-size:20px;cursor:pointer">×</button><h2 style="margin:0 0 12px">📝 ATC-to-text</h2>'
+      +(SR?'<p>Browser speech-to-text is supported here. Start Listen live ATC, then start transcription — it uses your microphone with permission, because browsers cannot transcribe cross-origin LiveATC audio directly.</p><button class="am-start" style="display:block;width:100%;padding:13px;border:0;border-radius:14px;background:#ffb400;font-weight:900;cursor:pointer">Start ATC-to-text</button><div class="am-transcript" style="margin-top:14px;line-height:1.6"></div>'
+          :'<p>Unavailable in this browser — speech-to-text is not supported here. Listen live ATC audio still works; no fake transcript is shown.</p>');
+    document.body.appendChild(el);
+    el.querySelector(".am-x").addEventListener("click",function(){el.remove();});
+    var start=el.querySelector(".am-start");
+    if(start) start.addEventListener("click",function(){
+      var rec=new SR(); rec.continuous=true; rec.interimResults=true; rec.lang="en-US";
+      var out=el.querySelector(".am-transcript"); out.textContent="Listening…";
+      rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";out.textContent=t;};
+      rec.onerror=function(e){out.textContent="Speech-to-text error: "+e.error+" (honest fallback — no fake transcript).";};
+      rec.start(); start.textContent="Listening… tap sheet × to close";
+    });
+  });
+  bar.appendChild(b);
+})();
