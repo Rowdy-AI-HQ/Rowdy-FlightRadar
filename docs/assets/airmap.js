@@ -481,3 +481,22 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
     if(!document.hidden&&api.load) api.load();
   });
 })();
+
+/* Smooth priority: viewport-only fetch when zoomed in (single proxy
+   center: adsb.lol/adsb.fi/adsb.one/airplanes.live/OpenSky failover
+   in Worker), worldwide centers only at world zoom. */
+(function(){
+  var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api; if(!api||!api.map) return;
+  var proxy=((window.ROWDY_CONFIG||{}).ADSB_PROXY||"https://rowdy-adsb.areturns13.workers.dev").replace(/\/$/,"");
+  var last=0;
+  function viewportFetch(){
+    var map=api.map; if(!map||map.getZoom()<6) return;
+    var now=Date.now(); if(now-last<15000) return; last=now;
+    var c=map.getCenter();
+    api.fetchJson(proxy+"/v2/lat/"+c.lat.toFixed(3)+"/lon/"+c.lng.toFixed(3)+"/dist/250").then(function(d){
+      var p=api.parseAdsb(d);
+      if(p&&p.length){api.flights=p; api.sourceName="viewport proxy · "+(d.source||"live"); api.render();}
+    }).catch(function(){});
+  }
+  if(api.map.on) api.map.on("moveend",viewportFetch);
+})();
