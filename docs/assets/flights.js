@@ -42,7 +42,7 @@
   var statusEl=document.querySelector("[data-data-status]"), searchEl=document.querySelector("[data-search]");
   var toolPanel=document.querySelector("[data-tool-panel]");
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(ch){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});}
-  var PLANE='<svg width="26" height="26" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 4 L58 34 L92 62 L92 72 L58 60 L58 82 L70 92 L70 98 L50 94 L30 98 L30 92 L42 82 L42 60 L8 72 L8 62 L42 34 Z" fill="#ffd400" stroke="#111" stroke-width="4" stroke-linejoin="round"/></svg>';
+  var PLANE='<svg width="42" height="42" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 4 L58 34 L92 62 L92 72 L58 60 L58 82 L70 92 L70 98 L50 94 L30 98 L30 92 L42 82 L42 60 L8 72 L8 62 L42 34 Z" fill="#ffd400" stroke="#111" stroke-width="5" stroke-linejoin="round"/></svg>';
   function styleFor(kind){
     if(kind==="light") return {version:8,sources:{osm:{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"&copy; OpenStreetMap contributors"}},
       layers:[{id:"osm",type:"raster",source:"osm",paint:{"raster-saturation":-0.35,"raster-brightness-min":0.08}}]};
@@ -326,13 +326,13 @@
     loading=true;
     var attempts=[];
     if(PROXY) attempts.push(function(){return loadFrom(function(c){
-      return PROXY+"/?lat="+c[0]+"&lon="+c[1]+"&dist=250";},"Cloudflare proxy");});
+      return PROXY+"/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"Cloudflare proxy");});
     attempts.push(function(){return loadFrom(function(c){
       return "https://opendata.adsb.fi/api/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"adsb.fi direct");});
     attempts.push(function(){return loadFrom(function(c){
       return "https://api.adsb.lol/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250";},"adsb.lol direct");});
     attempts.push(function(){return loadFrom(function(c){
-      return "https://api.airplanes.live/v2/point/"+c[0]+"/"+c[1]+"/250";},"airplanes.live direct");});
+      return "https://api.adsb.one/v2/point/"+c[0]+"/"+c[1]+"/250";},"adsb.one direct");});
     attempts.push(function(){
       return fetchJson("https://opensky-network.org/api/states/all?lamin=24&lomin=-125&lamax=50&lomax=-66")
         .then(function(d){
@@ -453,7 +453,7 @@
   });
   var badge=document.querySelector("[data-map-badge]");
   if(TOKEN)initMapKit(badge);else initMapLibre(badge);
-  window.ROWDY_RADAR={_api:{get map(){return map;},get mkMap(){return typeof mkMap!=="undefined"?mkMap:null;},get flights(){return flights;},set flights(v){flights=v;},get selectedId(){return selectedId;},get trails(){return trails;},get centers(){return CENTERS;},set centers(v){CENTERS=v;},set sourceName(v){sourceName=v;},set source(v){source=v;},get markers(){return typeof markers!=="undefined"?markers:{};},select:function(id,pan){return select(id,pan);},render:function(){return render();},openTool:function(n){return openTool(n);},load:function(){return load();},enrich:function(f){return enrich(f);},projected:typeof projected!=="undefined"?projected:null,flightById:function(){return flightById;},detailEl:function(){return typeof detailEl!=="undefined"?detailEl:document.querySelector("[data-detail],.flight-detail,#detail");},setSelect:function(fn){var o=select;select=function(id,pan){return fn(o,id,pan);};},setRender:function(fn){var o=render;render=function(){return fn(o);};},setOpenTool:function(fn){var o=openTool;openTool=function(n){return fn(o,n);};},setDrawTrail:function(fn){drawTrail=fn;},setLoadLive:function(fn){var o=loadLive;loadLive=function(){return fn(o);};},parseAdsb:typeof parseAdsb!=="undefined"?parseAdsb:null,fetchJson:typeof fetchJson!=="undefined"?fetchJson:null,setPlaying:typeof setPlaying!=="undefined"?setPlaying:function(){},airports:function(){return typeof AIRPORTS!=="undefined"?AIRPORTS:[];}},
+  window.ROWDY_RADAR={_api:{get map(){return map;},get mkMap(){return typeof mkMap!=="undefined"?mkMap:null;},get flights(){return flights;},set flights(v){flights=v;},get selectedId(){return selectedId;},get trails(){return trails;},get centers(){return CENTERS;},set centers(v){CENTERS=v;},set sourceName(v){sourceName=v;},set source(v){source=v;},get markers(){return typeof markers!=="undefined"?markers:{};},select:function(id,pan){return select(id,pan);},render:function(){return render();},openTool:function(n){return openTool(n);},load:function(){return load();},enrich:function(f){return enrich(f);},projected:typeof projected!=="undefined"?projected:null,flightById:function(){return flightById;},detailEl:function(){return typeof detailEl!=="undefined"?detailEl:document.querySelector("[data-detail],.flight-detail,#detail");},setSelect:function(fn){var o=select;select=function(id,pan){return fn(o,id,pan);};},setRender:function(fn){var o=render;render=function(){return fn(o);};},setOpenTool:function(fn){var o=openTool;openTool=function(n){return fn(o,n);};},setDrawTrail:function(fn){drawTrail=fn;},setLoadLive:function(fn){},parseAdsb:typeof parseAdsb!=="undefined"?parseAdsb:null,fetchJson:typeof fetchJson!=="undefined"?fetchJson:null,setPlaying:typeof setPlaying!=="undefined"?setPlaying:function(){},airports:function(){return typeof AIRPORTS!=="undefined"?AIRPORTS:[];}},
     get count(){return flights.length;},
     get source(){return source;},
     get sourceName(){return sourceName;},
