@@ -1,4 +1,4 @@
-# ✈️ Rowdy AirMap
+# Rowdy AirMap
 
 **Rowdy AirMap** is Rowdy AI's original worldwide live flight tracker,
 with a clean map interface and an AI that answers questions about the
