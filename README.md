@@ -84,3 +84,12 @@ Demo flights, when shown, are always labeled **DEMO**.
     npm test
     cd app && npm install && npm start   # desktop
     cd app && npm run dist               # unsigned packages
+
+
+## Tech stack
+
+- **MapLibre GL WebGL** (Mapbox-style, no token needed), smooth 3D pitch/bearing.
+- Live ADS-B via Cloudflare proxy failover: adsb.fi, adsb.lol, adsb.one, airplanes.live, OpenSky.
+- ATC: LiveATC link-out. Photos: ADSBdb/Planespotters. Weather: AviationWeather METAR, Open-Meteo, RainViewer.
+- Exact Mapbox maps would need Ji's Mapbox token; MapLibre is the no-token equivalent used here.
+- Founder: **Jayden Imel, CEO**.
