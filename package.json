@@ -3,14 +3,8 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Rowdy AirMap — original worldwide live flight tracker",
-  "scripts": { "test": "node --test tests/" }
+  "description": "Rowdy AirMap - original worldwide live flight tracker",
+  "scripts": {
+    "test": "node --test tests/flight-utils.test.mjs tests/site.test.mjs"
+  }
 }
-
-
-
-
-
-
-
-
