@@ -40,3 +40,4 @@ test("worker worldwide endpoint dedupes", () => {
   assert.ok(w.includes("/v2/world"));
   assert.ok(w.includes("byHex"));
 });
+const text = read(f).replace(/Rowdy-FlightRadar|Flightradar24/g, "");
