@@ -1,10 +1,13 @@
 # ✈️ Rowdy AirMap
 
-**Rowdy AirMap** is Rowdy AI's original live flight tracker — in the
-spirit of Flightradar24, with a clean Apple Maps-style interface and an AI
-that answers questions about the flights on screen.
+**Rowdy AirMap** is Rowdy AI's original worldwide live flight tracker,
+with a clean map interface and an AI that answers questions about the
+flights on screen.
 
 **Live site:** https://rowdy-ai-hq.github.io/Rowdy-FlightRadar/
+
+> Product name is **Rowdy AirMap** everywhere. The repository URL slug
+> `Rowdy-FlightRadar` is kept on purpose so existing links keep working.
 
 ## Leadership
 
@@ -14,50 +17,70 @@ that answers questions about the flights on screen.
 | ⭐ Boss | **Wally** |
 | 🤖 Manager | **Coding Bot** |
 
-## Why this fits Rowdy-AI-HQ
+Rowdy AirMap is the **travel/flight division** of Rowdy-AI-HQ, alongside
+Palm and APIv2.
 
-Rowdy AI is building friendly AI products: **Palm** (Claude-style chat, app
-out Christmas Day Dec 25, 2026) and **APIv2** (the shared chat service).
-AirMap is the **travel/flight division**: a live map people love to
-watch, plus AI chat that can answer flight questions — "Which flight is
-highest?", "Tips for DFW to ORD?" — via APIv2 with the current flight list
-as context. One org, one AI brain, more ways to help travelers.
+## Features
 
-## Map — honest labeling
+- **Worldwide planes, not just US** — 40 query centers across all
+  continents; the proxy queries every center and dedupes by hex.
+- **Original detail panel** — callsign, airline, photo, route progress,
+  altitude, speed, aircraft, registration, trail/route lines, and
+  bottom **3D / Route / More / Follow / Share** actions.
+- **Click an airplane** for nearest-airport ATC audio (LiveATC
+  link-out, play/pause in the detail panel, popup-blocked failover).
+- **Airport panel** — departures, arrivals, on ground, weather/METAR.
+- **Settings** — map type (satellite/streets/dark/light), labels,
+  brightness, day/night.
+- **Playback** date/time, **bookmarks** (Pensacola / PNS first),
+  **search** flights, aircraft, registrations, airports and cities.
+- **Desktop app** — full Electron version (not a website copy):
+  native menu, full map, live worldwide, ATC, settings, bookmarks,
+  offline cache. Same features on Windows, macOS and Linux.
 
-- UI is Apple Maps-style (floating panels, SF-like type, blue accent).
-- The map itself is **OpenStreetMap/CARTO via Leaflet**, labeled on the map
-  as a fallback — it is **not** Apple Maps and we don't claim it is.
-- To enable real Apple Maps, add an Apple **MapKit JS** token:
-  set window.ROWDY_MAPKIT_TOKEN in docs/index.html.
+## Downloads (unsigned)
 
-## Flight data — live or labeled demo
+GitHub Releases publish, for alpha/beta prereleases and stable:
 
-- Tries the free **OpenSky Network** states API (US bounding box).
-- Live flights show a green LIVE pill with count.
-- If the feed is unavailable, clearly labeled **demo flights** show with an
-  orange DEMO DATA pill. Never fake-live.
+- Windows: Setup `.exe` + Portable `.exe`
+- macOS: `.dmg` + `.zip`
+- Linux: `.AppImage` + `.deb` + `.tar.gz`
+- Website: `Rowdy-AirMap-website.zip`
 
-## AI chat via APIv2
+Builds are **unsigned** — Windows SmartScreen and macOS Gatekeeper
+may warn on first launch.
 
-POST https://apiv2.areturns13.workers.dev/chat with {message, history};
-the current flights are included as context.
+## Real-time sources and failover
 
-## Pages
+- Live ADS-B failover: **adsb.fi → adsb.lol → adsb.one →
+  airplanes.live → OpenSky Network**, via `worker/adsb-proxy.js`
+  (`/v2/world`, edge-cached).
+- Photos: **ADSBdb**, with **Planespotters** fallback.
+- Weather: **AviationWeather.gov METAR**, **Open-Meteo**,
+  **RainViewer** radar.
+- ATC: **LiveATC** link-out (embedding is restricted by their terms).
+- **ADS-B Exchange** globe: link-out only unless a licensed API key /
+  permission is configured — we do not scrape their public globe.
+- Map: Esri World Imagery satellite + OpenStreetMap/CARTO labels;
+  optional Apple MapKit JS token. Not affiliated with Flightradar24.
 
-- docs/index.html — radar map, flight list/search, detail, AI chat
-- docs/airports.html — hub airports
-- docs/about.html — why Rowdy tracks flights
-- docs/developers.html — MapKit token, OpenSky, APIv2
-- docs/assets/flights.js — map, data, chat logic
-- docs/assets/style.css — Apple Maps-style design
+Demo flights, when shown, are always labeled **DEMO**.
 
-GitHub Pages serves docs/ on main.
+## Repository structure
 
-## Ecosystem
+| Folder | What |
+|---|---|
+| `src/` | Shared flight math (haversine, progress, dedupe, nearest airport) |
+| `assets/css/`, `assets/js/` | Design tokens, detail-panel helpers |
+| `data/` | Airports, airlines, worldwide query centers (JSON) |
+| `tests/` | Node tests: flight math, syntax, rename, structure |
+| `docs/` | Website (GitHub Pages) — map, FULL, classic, airports, about |
+| `worker/` | Cloudflare ADS-B proxy (worldwide, METAR, enrichment) |
+| `app/` | Electron desktop app (native menu, offline cache) |
+| `.github/workflows/` | CI, worker deploy, desktop + website releases |
 
-- Palm: https://github.com/Rowdy-AI-HQ/Palm-Claude
-- APIv2: https://github.com/Rowdy-AI-HQ/APIv2
-- Org: https://github.com/Rowdy-AI-HQ
+## Develop
 
-Original project, not affiliated with Flightradar24 or Apple.
+    npm test
+    cd app && npm install && npm start   # desktop
+    cd app && npm run dist               # unsigned packages
