@@ -1,0 +1,7 @@
+/* Rowdy AirMap design tokens + detail panel (original Rowdy AI design). */
+:root { --am-navy:#0b1d33; --am-amber:#ffb400; --am-sky:#35c4ff; --am-ink:#17202b; --am-radius:14px; }
+.am-actions { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.am-actions button { border:0; border-radius:var(--am-radius); padding:10px 2px; background:var(--am-navy); color:#fff; font-weight:700; cursor:pointer; }
+.am-actions button.on { background:var(--am-amber); color:var(--am-ink); }
+.am-progress { font-size:13px; color:#445; }
+.am-atc { display:flex; gap:8px; align-items:center; padding:10px; border-radius:var(--am-radius); background:#eef4ff; }
