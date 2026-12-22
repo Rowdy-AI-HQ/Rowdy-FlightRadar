@@ -278,3 +278,30 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
   });
   if(api.load) setTimeout(function(){api.load();},400);
 })();
+
+/* Rowdy AirMap smart tracker (original): Listen live + honest panels.
+   ATC audio is LiveATC link-out (nearest airport). No transcript or
+   ACARS feed is connected, so those panels say so - never fake data. */
+(function(){
+  var css=document.createElement("style");
+  css.textContent=".am-listen{display:block;width:100%;margin:10px 0;padding:13px;border:0;border-radius:14px;background:#ffb400;color:#17202b;font-weight:900;font-size:16px;cursor:pointer}.am-panel{margin:10px 0;padding:12px;border-radius:14px;background:#f4f7fb;color:#334}.am-panel h4{margin:0 0 6px;font-size:14px}.am-panel p{margin:0;font-size:13px;line-height:1.45}";
+  document.head.appendChild(css);
+  function enhance(){
+    var detail=document.querySelector("[data-detail],.flight-detail,#detail,.detail-panel");
+    if(!detail||detail.hidden||detail.querySelector(".am-listen")) return;
+    if(!detail.textContent||detail.textContent.length<20) return;
+    var box=document.createElement("div"); box.className="am-smart";
+    box.innerHTML='<button type="button" class="am-listen">🎧 Listen live — nearest ATC (LiveATC)</button>'
+      +'<section class="am-panel"><h4>📝 ATC transcript</h4><p>Unavailable — no real-time transcript source is connected to Rowdy AirMap yet. Listen live above for actual ATC audio; we do not generate fake transcripts.</p></section>'
+      +'<section class="am-panel"><h4>📡 ACARS</h4><p>Unavailable — no ACARS feed is connected to Rowdy AirMap yet. Aircraft data shown here is live ADS-B only.</p></section>';
+    var actions=detail.querySelector(".am-actions");
+    if(actions) detail.insertBefore(box,actions); else detail.appendChild(box);
+    box.querySelector(".am-listen").addEventListener("click",function(){
+      var existing=detail.querySelector(".am-atc button, [data-atc] button");
+      if(existing){existing.click();return;}
+      window.open("https://www.liveatc.net/search/","rowdy-atc","width=900,height=700");
+    });
+  }
+  new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
+  setInterval(enhance,2000); enhance();
+})();
