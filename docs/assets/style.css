@@ -76,3 +76,9 @@ footer.site{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mut
 .airport-dot{width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid #1c6dd9;flex:none}
 .airport-code{font:700 10px/1.2 -apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.6)}
 .mk-plane .plane-rot{width:26px;height:26px}
+
+/* Rowdy AirMap original plane icons: bigger clean yellow, dark outline, heading-rotated, visible all zooms */
+.plane-wrap{width:42px;height:42px}
+.plane-icon{font-size:42px;line-height:1}
+.plane-icon svg,.mk-plane{width:42px;height:42px}
+@media(max-width:760px){.plane-wrap,.plane-icon svg,.mk-plane{width:40px;height:40px}}
