@@ -42,3 +42,23 @@ test("worker worldwide endpoint dedupes", () => {
   assert.ok(w.includes("/v2/world"));
   assert.ok(w.includes("byHex"));
 });
+
+test("audit: no placeholder/stub/repeated files, real helpers", () => {
+  const files = walk(".").filter(p => !p.startsWith(".git"));
+  assert.ok(files.length >= 50, "expected at least 50 real files, got " + files.length);
+  const seen = new Map();
+  for (const f of files) {
+    const text = read(f);
+    assert.ok(text.trim().length > 20, f + " is empty/stub");
+    assert.ok(!/lorem ipsum|TODO: implement|FIXME: stub|placeholder text/i.test(text), f + " has placeholder/stub text");
+    if (/.(js|mjs|css|json)$/.test(f)) {
+      assert.ok(!seen.has(text), f + " duplicates " + seen.get(text));
+      seen.set(text, f);
+    }
+  }
+  assert.match(read("assets/js/airmap-panel.js"), /detailActions/);
+  assert.match(read("docs/assets/airmap.js"), /Success — Cloudflare proxy live/);
+  assert.match(read("docs/assets/airmap.js"), /Listen live/);
+  assert.match(read("docs/assets/airmap.js"), /Happening now/);
+  assert.match(read("docs/assets/flights.js"), /v2\/lat\//);
+});
