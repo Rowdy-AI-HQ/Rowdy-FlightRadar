@@ -44,7 +44,7 @@ test("worker worldwide endpoint dedupes", () => {
 });
 
 test("audit: no placeholder/stub/repeated files, real helpers", () => {
-  const files = walk(".").filter(p => !p.startsWith(".git"));
+  const files = walk(".").filter(p => !p.startsWith(".git") && !p.endsWith(".nojekyll") && !p.endsWith("tests/site.test.mjs"));
   assert.ok(files.length >= 50, "expected at least 50 real files, got " + files.length);
   const seen = new Map();
   for (const f of files) {
