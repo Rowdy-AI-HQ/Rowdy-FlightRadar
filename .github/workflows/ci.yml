@@ -14,9 +14,13 @@ jobs:
       - name: Syntax check and site files
         run: |
           node --check docs/assets/flights.js
+          node --check docs/assets/airmap.js
           node --check docs/assets/atc.js
           node --check docs/assets/config.js
-          for f in docs/index.html docs/airports.html docs/about.html docs/developers.html docs/assets/style.css; do
+          node --check worker/adsb-proxy.js
+          node --check app/main.js
+          node --check app/preload.js
+          for f in docs/index.html docs/airports.html docs/about.html docs/developers.html docs/assets/style.css docs/assets/airmap.js; do
             test -f "$f" || { echo "missing $f"; exit 1; }
           done
           grep -q "maplibregl" docs/assets/flights.js
@@ -25,3 +29,6 @@ jobs:
           grep -q "opensky-network.org" docs/assets/flights.js
           grep -q "apiv2.areturns13.workers.dev" docs/assets/flights.js
           grep -q "liveatc.net" docs/assets/atc.js
+          grep -q "Rowdy AirMap" docs/index.html
+      - name: Unit and site tests
+        run: npm test
