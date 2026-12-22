@@ -82,3 +82,6 @@ footer.site{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mut
 .plane-icon{font-size:42px;line-height:1}
 .plane-icon svg,.mk-plane{width:42px;height:42px}
 @media(max-width:760px){.plane-wrap,.plane-icon svg,.mk-plane{width:40px;height:40px}}
+
+.plane-rot{width:42px;height:42px}
+@media(max-width:760px){.plane-rot{width:40px;height:40px}}
