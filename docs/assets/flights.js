@@ -148,7 +148,7 @@
     var shown=all.slice(0,MAX_PLANES);
     if(statusEl) statusEl.innerHTML=source==="live"
       ? '<span class="pill live">● LIVE ADS-B</span> '+esc(sourceName)+" · <strong>"+flights.length.toLocaleString()+" planes</strong> · updated "+new Date(lastUpdateMs||Date.now()).toLocaleTimeString()+(playing?" · refresh "+Math.round(REFRESH_MS/1000)+"s · smooth movement":" · ⏸ paused")
-      : '<span class="pill demo">● DEMO DATA</span> Live ADS-B unavailable · '+flights.length+" demo flights (labeled) · smooth movement";
+      : flights.length? '<span class="pill demo">● DEMO DATA</span> Live ADS-B unavailable · '+flights.length+" demo flights (labeled)" : '<span class="pill live">● LOADING</span> Loading live worldwide planes via Cloudflare proxy…';
     if(listEl) listEl.innerHTML=(all.length>shown.length?'<p class="muted">Showing '+shown.length.toLocaleString()+" of "+all.length.toLocaleString()+" matching planes — search to narrow.</p>":"")+
       shown.slice(0,80).map(function(f){
       return '<button class="flight" data-flight="'+esc(f.id)+'"><span><b>✈️ '+esc(f.callsign)+'</b><br><span class="muted">'+esc(f.aircraft||"")+" "+esc(f.reg||"")+'</span></span><span class="muted">'+Math.round(f.altFt||0).toLocaleString()+" ft<br>"+Math.round(f.speedKt||0)+" kt</span></button>";
