@@ -257,3 +257,24 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
 
 
 
+
+/* Worldwide fallback: if /v2/world is unavailable on the deployed
+   worker, query every continent center via /v2/lat/... and dedupe. */
+(function(){
+  var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api; if(!api||!api.setLoadLive) return;
+  var proxy=((window.ROWDY_CONFIG||{}).ADSB_PROXY||"https://rowdy-adsb.areturns13.workers.dev");
+  api.setLoadLive(function(orig){
+    var seen={};
+    var jobs=(api.centers||[]).map(function(c){
+      return api.fetchJson(proxy+"/v2/lat/"+c[0]+"/lon/"+c[1]+"/dist/250")
+        .then(function(d){return api.parseAdsb(d,seen);})
+        .catch(function(){return 0;});
+    });
+    return Promise.all(jobs).then(function(ns){
+      var n=ns.reduce(function(a,b){return a+b;},0);
+      if(n>0){api.sourceName="worldwide proxy · "+api.centers.length+" centers · deduped by hex";return n;}
+      return orig();
+    });
+  });
+  if(api.load) setTimeout(function(){api.load();},400);
+})();
