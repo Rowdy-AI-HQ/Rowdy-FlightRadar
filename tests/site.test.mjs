@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { join } from "node:path";
 
+const execFileAsync = promisify(execFile);
 const read = p => readFileSync(p, "utf8");
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -13,10 +15,10 @@ function walk(dir, out = []) {
   }
   return out;
 }
-test("all JavaScript files parse", () => {
+test("all JavaScript files parse", async () => {
   const files = walk(".").filter(p => /\.(js|mjs)$/.test(p));
   assert.ok(files.length > 5);
-  for (const f of files) execFileSync(process.execPath, ["--check", f], { stdio: "pipe" });
+  for (const file of files) await execFileAsync(process.execPath, ["--check", file]);
 });
 test("product is Rowdy AirMap, repo URL slug kept", () => {
   assert.match(read("docs/index.html"), /<title>Rowdy AirMap/);
@@ -40,4 +42,3 @@ test("worker worldwide endpoint dedupes", () => {
   assert.ok(w.includes("/v2/world"));
   assert.ok(w.includes("byHex"));
 });
-const text = read(f).replace(/Rowdy-FlightRadar|Flightradar24/g, "");
