@@ -323,3 +323,42 @@ window.ROWDY_AIRMAP={settings:settings,airportPanel:airportPanel,bookmarksPanel:
   }
   check(); setInterval(check,60000);
 })();
+
+/* Original 3D preview, category filters, history (honest limits).
+   Photo via ADSBdb/Planespotters when available; no fake paint,
+   no fake history. Military/government/private shown only when the
+   live data carries a category tag. */
+(function(){
+  var api=window.ROWDY_RADAR&&window.ROWDY_RADAR._api;
+  function selected(){ if(!api) return null; var id=api.selectedId; return (api.flights||[]).find(function(f){return f.id===id;})||null; }
+  function enhance(){
+    var detail=document.querySelector("[data-flight-detail],.detail-drawer");
+    if(!detail||detail.hidden||detail.querySelector(".am-history")) return;
+    var f=selected(); if(!f) return;
+    var q=encodeURIComponent((f.reg||f.callsign||"")+" aircraft history accidents");
+    var cat=f.category||f.dbFlags||f.military||f.government||f.private;
+    var box=document.createElement("div"); box.className="am-history";
+    box.innerHTML='<section class="am-panel"><h4>🧊 3D model / preview</h4><p>Original Rowdy AirMap 3D preview: use the <b>3D</b> button below for pitched map view. Aircraft photo (airline colors) comes from ADSBdb / Planespotters when available — no fake paint is generated.</p></section>'
+      +(cat?'<section class="am-panel"><h4>🏷️ Category</h4><p>'+String(cat).replace(/</g,"&lt;")+'</p></section>':'<section class="am-panel"><h4>🏷️ Military / government / private</h4><p>No category tag in the live data for this aircraft, so none is shown. Filters appear only when data tags exist.</p></section>')
+      +'<section class="am-panel"><h4>🕘 Aircraft history / accidents</h4><p><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">Search history &amp; accidents for '+(f.reg||f.callsign||"this aircraft")+'</a> (external search; Rowdy AirMap does not invent history).</p></section>'
+      +'<section class="am-panel"><h4>📅 30-day history</h4><p>Honest limit: Rowdy AirMap has no 30-day archive feed connected. Playback shows snapshots recorded in this browser session only.</p></section>';
+    var actions=detail.querySelector(".am-actions");
+    if(actions) detail.insertBefore(box,actions); else detail.appendChild(box);
+  }
+  new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
+  setInterval(enhance,2500);
+  // Category filter chips in toolbar (only act when tags exist)
+  var bar=document.querySelector(".bottom-bar");
+  if(bar&&!bar.querySelector(".am-cat")){
+    ["Military","Government","Private"].forEach(function(name){
+      var b=document.createElement("button"); b.className="am-cat"; b.innerHTML="🏷️<span>"+name+"</span>";
+      b.title=name+" filter (only when live data tags exist)";
+      b.addEventListener("click",function(){
+        var flights=(api&&api.flights)||[];
+        var tagged=flights.filter(function(f){return JSON.stringify(f).toLowerCase().indexOf(name.toLowerCase())>-1;});
+        alert(tagged.length? name+": "+tagged.length+" tagged aircraft in live data." : name+": no category tags in current live data, so this filter cannot honestly show results yet.");
+      });
+      bar.appendChild(b);
+    });
+  }
+})();
