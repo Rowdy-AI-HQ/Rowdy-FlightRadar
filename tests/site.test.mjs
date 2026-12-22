@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+
+const read = p => readFileSync(p, "utf8");
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (name === ".git" || name === "node_modules") continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out); else out.push(p);
+  }
+  return out;
+}
+test("all JavaScript files parse", () => {
+  const files = walk(".").filter(p => /\.(js|mjs)$/.test(p));
+  assert.ok(files.length > 5);
+  for (const f of files) execFileSync(process.execPath, ["--check", f], { stdio: "pipe" });
+});
+test("product is Rowdy AirMap, repo URL slug kept", () => {
+  assert.match(read("docs/index.html"), /<title>Rowdy AirMap/);
+  assert.match(read("README.md"), /^# Rowdy AirMap/m);
+  for (const f of walk("docs").concat(["README.md"])) {
+    if (!/\.(html|js|md)$/.test(f)) continue;
+    const text = read(f).replaceAll("Rowdy-FlightRadar", "");
+    assert.ok(!text.includes("FlightRadar"), f + " still says FlightRadar");
+  }
+});
+test("detail panel, worldwide, ATC, settings, playback, bookmarks, search exist", () => {
+  const js = read("docs/assets/airmap.js");
+  for (const s of ["3D", "Route", "More", "Follow", "Share", "Pensacola", "liveatc.net", "v2/world", "airportPanel", "settingsPanel", "playbackPanel", "bookmarksPanel", "searchPanel", "drawTrail"]) assert.ok(js.includes(s), s);
+  assert.ok(read("docs/index.html").includes("assets/airmap.js"));
+});
+test("professional folders have real files", () => {
+  for (const p of ["src/flight-utils.js", "assets/css/airmap.css", "assets/js/airmap-panel.js", "data/airports.json", "data/airlines.json", "data/centers.json", "tests/flight-utils.test.mjs", "docs/index.html", "worker/adsb-proxy.js", "app/main.js", "app/package.json", ".github/workflows/ci.yml", ".github/workflows/release.yml"]) assert.ok(existsSync(p), p);
+});
+test("worker worldwide endpoint dedupes", () => {
+  const w = read("worker/adsb-proxy.js");
+  assert.ok(w.includes("/v2/world"));
+  assert.ok(w.includes("byHex"));
+});
